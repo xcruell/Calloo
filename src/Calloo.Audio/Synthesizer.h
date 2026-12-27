@@ -1,0 +1,38 @@
+#pragma once
+
+#include <array>
+#include <span>
+
+#include "Playback/SoundSource.h"
+#include "SoundFont.h"
+
+namespace calloo
+{
+
+// Makes sound with the instruments of a SoundFont. Without one, it is silent. Belongs to the audio thread.
+class Synthesizer : public SoundSource
+{
+public:
+    // Must live until another one is used. Null for silence.
+    void Use(SoundFont* font) noexcept;
+    void SetFrameRate(int frameRate) noexcept;
+
+    void Send(const MidiMessage& message) noexcept override;
+    void ReleaseAll() noexcept override;
+    void ResetChannels() noexcept override;
+    void Render(std::span<float> samples) noexcept override;
+
+private:
+    static constexpr int EndingFrames = 1024;
+
+    void ChooseInstrument(int channel, int program) noexcept;
+
+    tsf* m_font{};
+    int m_frameRate{48000};
+    bool m_hasDrums{};
+    // What is still heard of the SoundFont before.
+    std::array<float, EndingFrames * 2> m_ending{};
+    size_t m_endedSamples{m_ending.size()};
+};
+
+} // namespace calloo

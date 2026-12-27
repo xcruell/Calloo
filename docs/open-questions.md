@@ -1,0 +1,52 @@
+# Open questions
+
+What waits for a decision or for somebody who listens and looks.
+
+## Decided along the way
+
+Easy to change if they are not right.
+
+- **Colors by track** stay the default, because that is the look that was approved. By hand can be chosen.
+- **Dragging over the notes in the timeline marks the loop,** a click there jumps, and the slider below still moves
+  through the song. A loop always covers whole measures.
+- **Speed, loop and tracks belong to the song** and are gone when its tab closes. The metronome and the options of the
+  loop belong to the program.
+- **The metronome is a short tone,** and not a drum of the SoundFont, because the piano has no drums.
+- **Counting in** takes one measure, at every start and before every round of the loop.
+- **"Only this one"** makes the others silent and hides them as well.
+- **Keys:** Up and Down change the speed, L turns the loop on, A and B set its ends, M turns on the metronome. All of
+  them can be changed in the settings.
+- **Note names** follow the language: German uses H and B. This can be changed.
+- **Editing** has its own bar above the player, and Ctrl+E opens it. The mouse wheel moves through the song, with Ctrl it
+  zooms, and with Shift it moves up and down.
+- **A new note** goes to the first track that is not a drum, is as long as the grid, and has a velocity of 80.
+- **Hands are corrected by painting:** choose a hand in the bar, then drag over the notes.
+- **What was undone and saved** counts as unsaved again, so that nothing is lost by accident.
+- **Notes that meet** are joined, and a notice says how many. Suggestions say so before they are used; while dragging one
+  only sees the notes on top of each other.
+
+## To check by ear and hand
+
+- The editor with the mouse: frame, dragging, making notes longer, double click, painting, dragging over the keys.
+- "Split hands" and "Simplify" with real songs. Splitting a song that already has a track for each hand makes it worse,
+  because the suggestion only looks at the notes.
+
+- Bluetooth headphones: are sound and picture still together? They report their delay only roughly.
+- Clicks or gaps, also while the computer is busy.
+- Pulling out headphones, and changing the device in Windows while something plays.
+- Marking a loop with the mouse, moving its ends, and whether the way back to its start is seamless.
+- The metronome: tone, volume, and whether it feels right together with the music.
+- An own SoundFont (.sf2), best a large one, also changing it while something plays.
+- "Match picture and sound" with Bluetooth headphones.
+- The open dialog, dragging files into the window, the mouse wheel on the stage, all shortcuts, F11 and Esc.
+- A second screen with another scaling, a screen with more than 60 Hz, the contrast mode, a screen reader, Windows 11.
+
+## Later
+
+- Finding the range of a keyboard by pressing its lowest and highest key needs the MIDI input of milestone 5. Until then
+  one can mark any range on the keys of the editor.
+- In the light mode, the active tab of Slipway is hard to tell from the others.
+- Slipway shows only one notice at a time. Calloo joins those that belong together.
+- **Drums and other instruments** (wanted): the piano that Calloo brings along has none, so drums stay silent and a notice
+  says so. An own SoundFont with drums works already. Built in, Calloo needs a second, free SoundFont whose license allows
+  passing it on. Size, license and sound have to be compared first, as with the piano.
