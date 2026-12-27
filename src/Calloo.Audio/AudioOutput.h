@@ -60,9 +60,9 @@ public:
     using OnChange = std::function<void(const OutputChange&)>;
     using OnError = std::function<void()>;
 
-    // renderer outlives the output. Both functions are called in the audio thread, but never while the output
+    // wake is what Wake sets, so that others can do the same. renderer outlives the output. Both functions are called in the audio thread, but never while the output
     // needs it in time. onError belongs into a catch block.
-    AudioOutput(AudioRenderer& renderer, OnChange onChange, OnError onError);
+    AudioOutput(AudioRenderer& renderer, wil::shared_event wake, OnChange onChange, OnError onError);
     ~AudioOutput();
     AudioOutput(const AudioOutput&) = delete;
     AudioOutput& operator=(const AudioOutput&) = delete;
@@ -71,7 +71,8 @@ public:
     void Wake() noexcept;
 
     // The frame that is audible at this time of QueryPerformanceCounter, for any thread. All devices count
-    // together. The time may also be slightly in the future, for a picture that is only about to appear.
+    // together. The time may also be slightly in the future, for a picture that is only about to appear, or up
+    // to a second ago.
     [[nodiscard]] int64_t AudibleFrame(int64_t counter) const noexcept;
 
 private:
@@ -105,7 +106,7 @@ private:
     std::atomic<bool> m_isEnding{};
     std::wstring m_deviceId;
     OutputState m_state{OutputState::Starting};
-    wil::unique_event m_wake{wil::EventOptions::None};
+    wil::shared_event m_wake;
     wil::unique_event m_deviceChanged{wil::EventOptions::None};
     std::thread m_thread;
 };

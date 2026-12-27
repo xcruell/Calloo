@@ -35,6 +35,10 @@ void Synthesizer::Use(SoundFont* font) noexcept
     m_hasDrums = font && font->HasDrums();
     SetFrameRate(m_frameRate);
     ResetChannels();
+    if (m_font)
+    {
+        ResetChannel(LiveChannel);
+    }
 }
 
 void Synthesizer::SetFrameRate(int frameRate) noexcept
@@ -46,9 +50,18 @@ void Synthesizer::SetFrameRate(int frameRate) noexcept
     }
 }
 
+void Synthesizer::SendLive(const MidiMessage& message) noexcept
+{
+    SendTo(LiveChannel, message);
+}
+
 void Synthesizer::Send(const MidiMessage& message) noexcept
 {
-    const int channel = MessageChannel(message.status);
+    SendTo(MessageChannel(message.status), message);
+}
+
+void Synthesizer::SendTo(int channel, const MidiMessage& message) noexcept
+{
     if (!m_font || (channel == DrumChannel && !m_hasDrums))
     {
         return;
@@ -99,13 +112,18 @@ void Synthesizer::ResetChannels() noexcept
     }
     for (int channel = 0; channel < ChannelCount; ++channel)
     {
-        constexpr int ResetControllers = 121;
-        constexpr int CenteredPitch = 8192;
-        tsf_channel_midi_control(m_font, channel, ResetControllers, 0);
-        tsf_channel_set_sustain(m_font, channel, 0);
-        tsf_channel_set_pitchwheel(m_font, channel, CenteredPitch);
-        ChooseInstrument(channel, PianoProgram);
+        ResetChannel(channel);
     }
+}
+
+void Synthesizer::ResetChannel(int channel) noexcept
+{
+    constexpr int ResetControllers = 121;
+    constexpr int CenteredPitch = 8192;
+    tsf_channel_midi_control(m_font, channel, ResetControllers, 0);
+    tsf_channel_set_sustain(m_font, channel, 0);
+    tsf_channel_set_pitchwheel(m_font, channel, CenteredPitch);
+    ChooseInstrument(channel, PianoProgram);
 }
 
 void Synthesizer::Render(std::span<float> samples) noexcept

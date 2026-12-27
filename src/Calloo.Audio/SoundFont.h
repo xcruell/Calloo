@@ -13,6 +13,9 @@ struct tsf;
 namespace calloo
 {
 
+// Beyond the 16 channels of a song, for what the user plays. The song never changes its sound or ends its notes.
+inline constexpr int LiveChannel = 16;
+
 class SoundFont;
 using SoundFontRef = std::shared_ptr<SoundFont>;
 

@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <string_view>
 #include <vector>
 
 #include "Midi/KeySignatureMap.h"
@@ -30,6 +31,9 @@ struct TrackEvent
 
     [[nodiscard]] bool operator==(const TrackEvent&) const = default;
 };
+
+// A meta event at the start of a track.
+[[nodiscard]] TrackEvent TrackNameEvent(std::wstring_view name);
 
 struct Track
 {

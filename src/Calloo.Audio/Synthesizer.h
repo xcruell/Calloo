@@ -17,6 +17,9 @@ public:
     void Use(SoundFont* font) noexcept;
     void SetFrameRate(int frameRate) noexcept;
 
+    // What the user plays. Its channel does not count.
+    void SendLive(const MidiMessage& message) noexcept;
+
     void Send(const MidiMessage& message) noexcept override;
     void ReleaseAll() noexcept override;
     void ResetChannels() noexcept override;
@@ -25,6 +28,8 @@ public:
 private:
     static constexpr int EndingFrames = 1024;
 
+    void SendTo(int channel, const MidiMessage& message) noexcept;
+    void ResetChannel(int channel) noexcept;
     void ChooseInstrument(int channel, int program) noexcept;
 
     tsf* m_font{};

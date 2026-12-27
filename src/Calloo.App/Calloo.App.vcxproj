@@ -46,7 +46,7 @@
       <AdditionalIncludeDirectories>$(MSBuildProjectDirectory);$(GeneratedFilesDir)Views;$(RepoRoot)src\Calloo.Core;$(RepoRoot)src\Calloo.Audio;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
-      <AdditionalDependencies>avrt.lib;d2d1.lib;d3d11.lib;dwrite.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>avrt.lib;cfgmgr32.lib;d2d1.lib;d3d11.lib;dwrite.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>

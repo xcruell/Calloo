@@ -232,8 +232,8 @@ AudioOutput::Stream AudioOutput::Stream::Open(IMMDevice* device)
     return stream;
 }
 
-AudioOutput::AudioOutput(AudioRenderer& renderer, OnChange onChange, OnError onError)
-    : m_renderer{renderer}, m_onChange{std::move(onChange)}, m_onError{std::move(onError)},
+AudioOutput::AudioOutput(AudioRenderer& renderer, wil::shared_event wake, OnChange onChange, OnError onError)
+    : m_renderer{renderer}, m_onChange{std::move(onChange)}, m_onError{std::move(onError)}, m_wake{std::move(wake)},
       m_thread{[this] { Run(); }}
 {
 }
@@ -253,7 +253,7 @@ void AudioOutput::Wake() noexcept
 int64_t AudioOutput::AudibleFrame(int64_t counter) const noexcept
 {
     const AudiblePosition position = m_position.Load();
-    const int64_t passed = std::clamp<int64_t>(TicksOf(counter) - position.time, 0, TicksPerSecond);
+    const int64_t passed = std::clamp<int64_t>(TicksOf(counter) - position.time, -TicksPerSecond, TicksPerSecond);
     // A picture is drawn for a moment that is not rendered yet. The music goes on until then, unless no more
     // samples come.
     const int64_t longestLead = position.frameRate / 10;

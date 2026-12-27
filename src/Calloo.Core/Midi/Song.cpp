@@ -5,6 +5,7 @@
 
 #include "Midi/MidiMessage.h"
 #include "Midi/NotePairs.h"
+#include "Slipway.Core/Platform/Utf8.h"
 
 namespace calloo
 {
@@ -52,6 +53,12 @@ KeySignatureMap CollectSignatures(const SongContent& content)
 }
 
 } // namespace
+
+TrackEvent TrackNameEvent(std::wstring_view name)
+{
+    const std::string text = slipway::ToUtf8(name);
+    return {.status = TrackEvent::Meta, .first = MetaType::TrackName, .data = {text.begin(), text.end()}};
+}
 
 Song::Song(SongContent content)
     : m_content{std::move(content)}, m_tempo{CollectTempo(m_content)}, m_meter{CollectMeter(m_content)},

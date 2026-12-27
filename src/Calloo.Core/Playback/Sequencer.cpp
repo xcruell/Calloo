@@ -12,6 +12,8 @@ namespace
 
 constexpr uint8_t NotSet = 0xFF;
 constexpr int ChannelCount = 16;
+// Longer than anybody records, and still far from the limits of the numbers.
+constexpr int64_t NeverReached = INT64_MAX / 4;
 
 namespace Controller
 {
@@ -141,7 +143,7 @@ void Sequencer::SetScore(const Score* score, int64_t time) noexcept
 void Sequencer::ExchangeScore(const Score& score) noexcept
 {
     m_score = &score;
-    if (m_place.time > score.EndTime())
+    if (m_place.time > score.EndTime() && !m_hasOpenEnd)
     {
         m_place = {score.EndTime(), 0};
     }
@@ -161,7 +163,7 @@ void Sequencer::Play() noexcept
     {
         JumpTo(0);
     }
-    m_isRunning = m_score->EndTime() > 0;
+    m_isRunning = m_score->EndTime() > 0 || m_hasOpenEnd;
     if (m_isRunning && m_options.countsIn)
     {
         StartCountingIn();
@@ -232,6 +234,17 @@ void Sequencer::SetMetronome(const MetronomeOptions& options) noexcept
     }
 }
 
+void Sequencer::SetOpenEnd(bool isOpen) noexcept
+{
+    m_hasOpenEnd = isOpen;
+    if (!isOpen && m_score && m_place.time > m_score->EndTime())
+    {
+        m_place = {m_score->EndTime(), 0};
+    }
+    CheckLoop();
+    Note();
+}
+
 void Sequencer::SoundChanged() noexcept
 {
     if (m_score)
@@ -282,11 +295,15 @@ void Sequencer::Render(std::span<float> samples) noexcept
 
 void Sequencer::CheckLoop() noexcept
 {
-    m_repeats = m_loop.endTime > m_loop.startTime && m_place.time < m_loop.endTime;
+    m_repeats = !m_hasOpenEnd && m_loop.endTime > m_loop.startTime && m_place.time < m_loop.endTime;
 }
 
 int64_t Sequencer::EndOfPart() const noexcept
 {
+    if (m_hasOpenEnd)
+    {
+        return NeverReached;
+    }
     return m_repeats ? m_loop.endTime : m_score->EndTime();
 }
 

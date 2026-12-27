@@ -56,6 +56,8 @@ public:
     // The notes of these parts are left out.
     void SetMuted(const PartSet& parts) noexcept;
     void SetMetronome(const MetronomeOptions& options) noexcept;
+    // Goes on after the end of the song, and does not repeat anything. For a recording.
+    void SetOpenEnd(bool isOpen) noexcept;
     // The sound has other instruments now. Tells it again what it needs to know.
     void SoundChanged() noexcept;
 
@@ -73,7 +75,7 @@ private:
 
     // After a jump behind the loop, the music goes on to its end.
     void CheckLoop() noexcept;
-    // Of the loop or the song.
+    // Of the loop or the song. Far away while the end is open.
     [[nodiscard]] int64_t EndOfPart() const noexcept;
     // How many units pass in m_frameRate frames, multiplied by 100.
     [[nodiscard]] int64_t Step() const noexcept;
@@ -100,6 +102,7 @@ private:
     PartSet m_muted;
     Loop m_loop;
     bool m_repeats{};
+    bool m_hasOpenEnd{};
     int m_speed{100};
     int m_frameRate{48000};
     bool m_isRunning{};

@@ -5,8 +5,8 @@
 namespace calloo
 {
 
-Player::Player(AudioOutput::OnChange onChange, AudioOutput::OnError onError)
-    : m_output{*this, std::move(onChange), std::move(onError)}
+Player::Player(LiveInput& live, AudioOutput::OnChange onChange, AudioOutput::OnError onError)
+    : m_live{live}, m_output{*this, live.WakesSound(), std::move(onChange), std::move(onError)}
 {
 }
 
@@ -58,6 +58,11 @@ void Player::SetMuted(const PartSet& parts)
 void Player::SetMetronome(const MetronomeOptions& options)
 {
     Send(options);
+}
+
+void Player::SetOpenEnd(bool isOpen)
+{
+    Send(OpenEnd{isOpen});
 }
 
 PlaybackPosition Player::At(int64_t counter) const noexcept
@@ -150,6 +155,33 @@ void Player::Follow(const MetronomeOptions& command) noexcept
     m_sequencer.SetMetronome(command);
 }
 
+void Player::Follow(const OpenEnd& command) noexcept
+{
+    m_sequencer.SetOpenEnd(command.isOpen);
+}
+
+void Player::PlayLive(const MidiMessage& message) noexcept
+{
+    constexpr uint8_t Pedal = 64;
+    constexpr uint8_t PedalDown = 64;
+    switch (MessageKind(message.status))
+    {
+    case MidiStatus::NoteOn:
+    case MidiStatus::NoteOff:
+        m_liveKeys.set(message.first, MessageKind(message.status) == MidiStatus::NoteOn);
+        break;
+    case MidiStatus::Controller:
+        if (message.first == Pedal)
+        {
+            m_isLivePedalDown = message.second >= PedalDown;
+        }
+        break;
+    default:
+        break;
+    }
+    m_sound.SendLive(message);
+}
+
 void Player::StartOutput(int frameRate) noexcept
 {
     m_sound.SetFrameRate(frameRate);
@@ -168,6 +200,10 @@ void Player::Render(std::span<float> samples) noexcept
             m_progress.moving = {m_progress.moving.commands + 1, m_frame};
         }
     }
+    while (const std::optional<MidiMessage> message = m_live.NextToPlay())
+    {
+        PlayLive(*message);
+    }
     m_sharedProgress.Store(m_progress);
     m_sequencer.Render(samples);
     m_limiter.Process(samples);
@@ -176,7 +212,7 @@ void Player::Render(std::span<float> samples) noexcept
 
 bool Player::IsIdle() const noexcept
 {
-    return !m_sequencer.IsRunning();
+    return !m_sequencer.IsRunning() && m_liveKeys.none() && !m_isLivePedalDown;
 }
 
 } // namespace calloo

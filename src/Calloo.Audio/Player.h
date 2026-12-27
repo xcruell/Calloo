@@ -1,5 +1,6 @@
 #pragma once
 
+#include <bitset>
 #include <cstdint>
 #include <memory>
 #include <variant>
@@ -7,6 +8,7 @@
 #include "AudioOutput.h"
 #include "HandedOver.h"
 #include "Limiter.h"
+#include "Live/LiveInput.h"
 #include "Playback/CommandQueue.h"
 #include "Playback/PlaybackClock.h"
 #include "Playback/Sequencer.h"
@@ -20,8 +22,9 @@ namespace calloo
 class Player : private AudioRenderer
 {
 public:
-    // Silent until it gets a sound. The functions as in AudioOutput.
-    Player(AudioOutput::OnChange onChange, AudioOutput::OnError onError);
+    // Also plays what comes from live, which outlives the player. Silent until it gets a sound. The functions as
+    // in AudioOutput.
+    Player(LiveInput& live, AudioOutput::OnChange onChange, AudioOutput::OnError onError);
 
     // Also while something plays.
     void SetSound(SoundFontRef font);
@@ -37,6 +40,8 @@ public:
     void SetLoop(const Loop& loop);
     void SetMuted(const PartSet& parts);
     void SetMetronome(const MetronomeOptions& options);
+    // As in Sequencer.
+    void SetOpenEnd(bool isOpen);
 
     // What is heard at this time of QueryPerformanceCounter.
     [[nodiscard]] PlaybackPosition At(int64_t counter) const noexcept;
@@ -74,12 +79,16 @@ private:
     {
         int percent;
     };
+    struct OpenEnd
+    {
+        bool isOpen;
+    };
     struct Mute
     {
         PartSet parts;
     };
     using Command = std::variant<UseSound, UseScore, ExchangeWith, Start, Stop, Jump, UseSpeed, Loop, Mute,
-                                 MetronomeOptions>;
+                                 MetronomeOptions, OpenEnd>;
 
     // How many commands were carried out, and at which frame the last one was.
     struct Followed
@@ -108,12 +117,18 @@ private:
     void Follow(const Loop& command) noexcept;
     void Follow(const Mute& command) noexcept;
     void Follow(const MetronomeOptions& command) noexcept;
+    void Follow(const OpenEnd& command) noexcept;
+    void PlayLive(const MidiMessage& message) noexcept;
 
     // AudioRenderer
     void StartOutput(int frameRate) noexcept override;
     void Render(std::span<float> samples) noexcept override;
     [[nodiscard]] bool IsIdle() const noexcept override;
 
+    LiveInput& m_live;
+    // What the user holds at the moment.
+    std::bitset<128> m_liveKeys;
+    bool m_isLivePedalDown{};
     Synthesizer m_sound;
     Limiter m_limiter;
     PlaybackClock m_clock;

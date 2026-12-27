@@ -21,7 +21,6 @@ namespace
 using slipway::FileError;
 using slipway::FileErrorKind;
 
-constexpr int ChannelCount = 16;
 constexpr int DrumBank = 128;
 // More than ten fingers and a pedal need. Afterwards, the sounds that have faded most make room.
 constexpr int VoiceCount = 256;
@@ -82,7 +81,7 @@ slipway::Result<SoundFontRef> SoundFont::Read(std::span<const std::byte> bytes, 
     KeepInsideSamples(font.get(), facts.sampleCount);
     // Both allocate now, so that they never have to again.
     THROW_HR_IF(E_OUTOFMEMORY, !tsf_set_max_voices(font.get(), VoiceCount));
-    THROW_HR_IF(E_OUTOFMEMORY, !tsf_channel_set_bank(font.get(), ChannelCount - 1, 0));
+    THROW_HR_IF(E_OUTOFMEMORY, !tsf_channel_set_bank(font.get(), LiveChannel, 0));
     return std::make_shared<SoundFont>(std::move(font));
 }
 

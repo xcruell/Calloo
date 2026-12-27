@@ -131,20 +131,9 @@ std::vector<std::vector<Way>> FindWays(const std::vector<std::vector<Note>>& str
     return ways;
 }
 
-std::vector<uint8_t> Encode(const std::wstring& text)
-{
-    const int size = static_cast<int>(text.size());
-    const int length = WideCharToMultiByte(CP_UTF8, 0, text.data(), size, nullptr, 0, nullptr, nullptr);
-    std::vector<uint8_t> bytes(static_cast<size_t>(length));
-    WideCharToMultiByte(CP_UTF8, 0, text.data(), size, reinterpret_cast<char*>(bytes.data()), length, nullptr,
-                        nullptr);
-    return bytes;
-}
-
 Track NamedTrack(const std::wstring& name, int64_t endTick)
 {
-    return {.events = {{.status = TrackEvent::Meta, .first = MetaType::TrackName, .data = Encode(name)}},
-            .endTick = endTick};
+    return {.events = {TrackNameEvent(name)}, .endTick = endTick};
 }
 
 } // namespace
