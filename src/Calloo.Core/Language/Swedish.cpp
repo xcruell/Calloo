@@ -155,7 +155,7 @@ constexpr Texts Swedish{
     .savedAs = L"Sparad som {0}.",
     .notSaved = L"{0} kunde inte sparas.",
     .oldFileRemains = L"Den tidigare versionen finns kvar här: {0}",
-    .drumsSilent = L"Trummorna är tysta, eftersom pianoljudet inte innehåller några.",
+    .drumsMissing = L"Trumljudet kunde inte läsas in.",
     .soundMissing = L"Pianoljudet kunde inte läsas in.",
     .soundNotUsed = L"{0} kan inte användas. Klangen förblir som den är.",
     .notSoundFont = L"Det här är ingen läsbar SoundFont (.sf2).",
@@ -186,7 +186,7 @@ constexpr Texts Swedish{
     .soundDelay = L"Anpassa bild och ljud",
     .soundDelayHint = L"Om ljudet kommer senare än bilden, till exempel med Bluetooth-hörlurar, ställ in ett "
                       L"högre värde här.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

@@ -21,7 +21,8 @@ private:
     // Another start has handed over its files.
     void Receive(std::vector<std::wstring> files);
 
-    slipway::SingleInstance m_instance{calloo::Identity.name};
+    // Empty while this version installs itself.
+    std::optional<slipway::SingleInstance> m_instance;
     // Outlives the window.
     std::unique_ptr<calloo::Services> m_services;
     com_ptr<MainWindow> m_window;

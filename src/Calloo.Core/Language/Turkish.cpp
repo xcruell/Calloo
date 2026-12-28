@@ -155,7 +155,7 @@ constexpr Texts Turkish{
     .savedAs = L"{0} olarak kaydedildi.",
     .notSaved = L"{0} kaydedilemedi.",
     .oldFileRemains = L"Önceki sürüm hâlâ burada: {0}",
-    .drumsSilent = L"Piyano sesi davul içermediği için davul duyulmaz.",
+    .drumsMissing = L"Davul sesi yüklenemedi.",
     .soundMissing = L"Piyano sesi yüklenemedi.",
     .soundNotUsed = L"{0} kullanılamıyor. Ses olduğu gibi kalıyor.",
     .notSoundFont = L"Bu okunabilir bir SoundFont (.sf2) değil.",
@@ -186,7 +186,7 @@ constexpr Texts Turkish{
     .soundDelay = L"Görüntü ve sesi eşitle",
     .soundDelayHint =
         L"Örneğin Bluetooth kulaklıkta ses görüntüden geç geliyorsa burada daha yüksek bir değer ayarlayın.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

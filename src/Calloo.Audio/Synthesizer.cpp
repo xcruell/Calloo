@@ -21,32 +21,54 @@ constexpr float GainInDecibels = -6;
 
 void Synthesizer::Use(SoundFont* font) noexcept
 {
-    if (m_font)
-    {
-        // The notes of the other instruments fade out instead of breaking off.
-        tsf_render_float(m_font, m_ending.data(), EndingFrames);
-        for (size_t index = 0; index < m_ending.size(); ++index)
-        {
-            m_ending[index] *= 1 - static_cast<float>(index / 2) / EndingFrames;
-        }
-        m_endedSamples = 0;
-    }
+    LetEnd(m_font);
     m_font = font ? font->Handle() : nullptr;
     m_hasDrums = font && font->HasDrums();
     SetFrameRate(m_frameRate);
     ResetChannels();
-    if (m_font)
+    ResetChannel(LiveChannel);
+}
+
+void Synthesizer::UseDrums(SoundFont* font) noexcept
+{
+    LetEnd(m_drums);
+    m_drums = font ? font->Handle() : nullptr;
+    SetFrameRate(m_frameRate);
+    ResetChannel(DrumChannel);
+}
+
+void Synthesizer::LetEnd(tsf* font) noexcept
+{
+    if (!font)
     {
-        ResetChannel(LiveChannel);
+        return;
     }
+    // Something else may still be ending.
+    std::fill(m_ending.begin(), m_ending.begin() + static_cast<std::ptrdiff_t>(m_endedSamples), 0.0f);
+    std::ranges::rotate(m_ending, m_ending.begin() + static_cast<std::ptrdiff_t>(m_endedSamples));
+    m_endedSamples = 0;
+    std::array<float, EndingFrames * 2> last{};
+    tsf_render_float(font, last.data(), EndingFrames);
+    for (size_t index = 0; index < m_ending.size(); ++index)
+    {
+        m_ending[index] += last[index] * (1 - static_cast<float>(index / 2) / EndingFrames);
+    }
+}
+
+tsf* Synthesizer::FontOf(int channel) const noexcept
+{
+    return channel == DrumChannel && !m_hasDrums ? m_drums : m_font;
 }
 
 void Synthesizer::SetFrameRate(int frameRate) noexcept
 {
     m_frameRate = frameRate;
-    if (m_font)
+    for (tsf* const font : {m_font, m_drums})
     {
-        tsf_set_output(m_font, TSF_STEREO_INTERLEAVED, frameRate, GainInDecibels);
+        if (font)
+        {
+            tsf_set_output(font, TSF_STEREO_INTERLEAVED, frameRate, GainInDecibels);
+        }
     }
 }
 
@@ -62,7 +84,8 @@ void Synthesizer::Send(const MidiMessage& message) noexcept
 
 void Synthesizer::SendTo(int channel, const MidiMessage& message) noexcept
 {
-    if (!m_font || (channel == DrumChannel && !m_hasDrums))
+    tsf* const font = FontOf(channel);
+    if (!font)
     {
         return;
     }
@@ -70,20 +93,20 @@ void Synthesizer::SendTo(int channel, const MidiMessage& message) noexcept
     {
     case MidiStatus::NoteOn:
         // Slightly more than the exact value, because the library cuts it off to a whole number again.
-        tsf_channel_note_on(m_font, channel, message.first,
+        tsf_channel_note_on(font, channel, message.first,
                             message.second == 0 ? 0 : std::min((message.second + 0.1f) / 127.0f, 1.0f));
         break;
     case MidiStatus::NoteOff:
-        tsf_channel_note_off(m_font, channel, message.first);
+        tsf_channel_note_off(font, channel, message.first);
         break;
     case MidiStatus::Controller:
-        tsf_channel_midi_control(m_font, channel, message.first, message.second);
+        tsf_channel_midi_control(font, channel, message.first, message.second);
         break;
     case MidiStatus::Program:
         ChooseInstrument(channel, message.first);
         break;
     case MidiStatus::PitchBend:
-        tsf_channel_set_pitchwheel(m_font, channel, message.second << 7 | message.first);
+        tsf_channel_set_pitchwheel(font, channel, message.second << 7 | message.first);
         break;
     default:
         // The library knows no pressure of keys.
@@ -93,23 +116,18 @@ void Synthesizer::SendTo(int channel, const MidiMessage& message) noexcept
 
 void Synthesizer::ReleaseAll() noexcept
 {
-    if (!m_font)
-    {
-        return;
-    }
     for (int channel = 0; channel < ChannelCount; ++channel)
     {
-        tsf_channel_set_sustain(m_font, channel, 0);
-        tsf_channel_note_off_all(m_font, channel);
+        if (tsf* const font = FontOf(channel))
+        {
+            tsf_channel_set_sustain(font, channel, 0);
+            tsf_channel_note_off_all(font, channel);
+        }
     }
 }
 
 void Synthesizer::ResetChannels() noexcept
 {
-    if (!m_font)
-    {
-        return;
-    }
     for (int channel = 0; channel < ChannelCount; ++channel)
     {
         ResetChannel(channel);
@@ -120,21 +138,27 @@ void Synthesizer::ResetChannel(int channel) noexcept
 {
     constexpr int ResetControllers = 121;
     constexpr int CenteredPitch = 8192;
-    tsf_channel_midi_control(m_font, channel, ResetControllers, 0);
-    tsf_channel_set_sustain(m_font, channel, 0);
-    tsf_channel_set_pitchwheel(m_font, channel, CenteredPitch);
+    tsf* const font = FontOf(channel);
+    if (!font)
+    {
+        return;
+    }
+    tsf_channel_midi_control(font, channel, ResetControllers, 0);
+    tsf_channel_set_sustain(font, channel, 0);
+    tsf_channel_set_pitchwheel(font, channel, CenteredPitch);
     ChooseInstrument(channel, PianoProgram);
 }
 
 void Synthesizer::Render(std::span<float> samples) noexcept
 {
-    if (m_font)
+    std::ranges::fill(samples, 0.0f);
+    for (tsf* const font : {m_font, m_drums})
     {
-        tsf_render_float(m_font, samples.data(), static_cast<int>(samples.size() / 2));
-    }
-    else
-    {
-        std::ranges::fill(samples, 0.0f);
+        if (font)
+        {
+            constexpr int AddToSamples = 1;
+            tsf_render_float(font, samples.data(), static_cast<int>(samples.size() / 2), AddToSamples);
+        }
     }
     for (size_t index = 0; index < samples.size() && m_endedSamples < m_ending.size(); ++index)
     {
@@ -144,11 +168,12 @@ void Synthesizer::Render(std::span<float> samples) noexcept
 
 void Synthesizer::ChooseInstrument(int channel, int program) noexcept
 {
-    if (tsf_channel_set_presetnumber(m_font, channel, program, channel == DrumChannel ? 1 : 0) == 0)
+    tsf* const font = FontOf(channel);
+    if (tsf_channel_set_presetnumber(font, channel, program, channel == DrumChannel ? 1 : 0) == 0)
     {
         // The first instrument of a file without a piano is still better than silence.
-        const int piano = tsf_get_presetindex(m_font, 0, PianoProgram);
-        tsf_channel_set_presetindex(m_font, channel, std::max(piano, 0));
+        const int piano = tsf_get_presetindex(font, 0, PianoProgram);
+        tsf_channel_set_presetindex(font, channel, std::max(piano, 0));
     }
 }
 

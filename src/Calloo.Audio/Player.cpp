@@ -15,6 +15,11 @@ void Player::SetSound(SoundFontRef font)
     Send(UseSound{m_fonts.Give(std::move(font))});
 }
 
+void Player::SetDrums(SoundFontRef font)
+{
+    Send(UseDrumSound{m_drumFonts.Give(std::move(font))});
+}
+
 void Player::SetScore(ScoreRef score, int64_t time)
 {
     Send(UseScore{m_scores.Give(std::move(score)), time});
@@ -116,6 +121,13 @@ void Player::Follow(const UseSound& command) noexcept
     m_sound.Use(command.font);
     m_sequencer.SoundChanged();
     m_fonts.Taken();
+}
+
+void Player::Follow(const UseDrumSound& command) noexcept
+{
+    m_sound.UseDrums(command.font);
+    m_sequencer.SoundChanged();
+    m_drumFonts.Taken();
 }
 
 void Player::Follow(const UseScore& command) noexcept

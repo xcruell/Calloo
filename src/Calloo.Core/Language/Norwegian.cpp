@@ -155,7 +155,7 @@ constexpr Texts Norwegian{
     .savedAs = L"Lagret som {0}.",
     .notSaved = L"{0} kunne ikke lagres.",
     .oldFileRemains = L"Den forrige versjonen ligger fortsatt her: {0}",
-    .drumsSilent = L"Trommene er stille, fordi pianolyden ikke inneholder noen.",
+    .drumsMissing = L"Trommelyden kunne ikke lastes inn.",
     .soundMissing = L"Pianolyden kunne ikke lastes inn.",
     .soundNotUsed = L"{0} kan ikke brukes. Klangen forblir som den er.",
     .notSoundFont = L"Dette er ikke en lesbar SoundFont (.sf2).",
@@ -186,7 +186,7 @@ constexpr Texts Norwegian{
     .soundDelay = L"Tilpass bilde og lyd",
     .soundDelayHint = L"Hvis lyden kommer senere enn bildet, for eksempel med Bluetooth-hodetelefoner, "
                       L"velger du en høyere verdi her.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

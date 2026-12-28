@@ -9,10 +9,10 @@
 #include "Slipway.Core/Language/Language.h"
 #include "Slipway/Controls/StyledElements.h"
 #include "Slipway/Controls/UnsavedChanges.h"
+#include "Slipway/Controls/StartPage.h"
 #include "Slipway/Settings/Welcome.h"
 #include "Slipway/Themes/ThemeResource.h"
 #include "Themes/Icons.h"
-#include "Views/EmptyPage.h"
 #include "Views/NewSongDialog.h"
 
 namespace winrt::Calloo::implementation
@@ -371,6 +371,7 @@ void MainWindow::Finish()
             [&](calloo::Settings& settings) { settings.shared.window = m_frame->Position(); });
     });
     m_services.errors.Guard(L"Settings", [&] { m_services.settings.SaveNow(); });
+    m_services.errors.Guard(L"Update", [&] { m_services.updates.InstallAfterClosing(); });
     m_services.logger.Write(slipway::LogLevel::Info, L"Main window", L"Window closed");
 }
 
@@ -446,13 +447,21 @@ void MainWindow::Update()
             }
         };
     };
-    PageHost().Child(calloo::CreateEmptyPage(
-        {.open = withSelf([](MainWindow& self) { self.OpenFiles(); }),
-         .openExample = withSelf([](MainWindow& self) { self.m_services.playback.OpenExample(); }),
-         .createNew = withSelf([](MainWindow& self) { self.CreateNewSong(); }),
+    const calloo::Texts& texts = calloo::CurrentTexts();
+    PageHost().Child(slipway::CreateStartPage(
+        {.logo = Icon::Calloo,
+         .title = texts.emptyTitle(),
+         .hint = texts.emptyHint(),
+         .actions = {{texts.open(), withSelf([](MainWindow& self) { self.OpenFiles(); })},
+                     {texts.openExample(),
+                      withSelf([](MainWindow& self) { self.m_services.playback.OpenExample(); })},
+                     {texts.newSong(), withSelf([](MainWindow& self) { self.CreateNewSong(); })}},
+         .recentTitle = texts.recentFiles(),
+         .fileIcon = Icon::Song,
+         .recentFiles = m_services.recentFiles.All(),
          .openRecent = [&playback =
                             m_services.playback](const std::wstring& path) { playback.Open({path}); }},
-        m_services.recentFiles.All(), m_services.icons, m_services.errors));
+        m_services.icons, m_services.errors));
 }
 
 void MainWindow::Paint()

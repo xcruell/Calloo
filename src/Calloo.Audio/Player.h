@@ -29,6 +29,8 @@ public:
 
     // Also while something plays.
     void SetSound(SoundFontRef font);
+    // For songs with drums, as long as the sound has none.
+    void SetDrums(SoundFontRef font);
     // Pauses at time, without a loop and with all parts. Nothing plays without a score.
     void SetScore(ScoreRef score, int64_t time);
     // The same song after a change of its notes. Goes on where it is.
@@ -57,6 +59,10 @@ public:
 
 private:
     struct UseSound
+    {
+        SoundFont* font;
+    };
+    struct UseDrumSound
     {
         SoundFont* font;
     };
@@ -99,8 +105,8 @@ private:
     {
         PartSet parts;
     };
-    using Command = std::variant<UseSound, UseScore, ExchangeWith, Start, Stop, Jump, UseSpeed, Loop, Mute,
-                                 MetronomeOptions, OpenEnd, UseHalts, PassHalt>;
+    using Command = std::variant<UseSound, UseDrumSound, UseScore, ExchangeWith, Start, Stop, Jump, UseSpeed,
+                                 Loop, Mute, MetronomeOptions, OpenEnd, UseHalts, PassHalt>;
 
     // How many commands were carried out, and at which frame the last one was.
     struct Followed
@@ -120,6 +126,7 @@ private:
 
     void Send(const Command& command);
     void Follow(const UseSound& command) noexcept;
+    void Follow(const UseDrumSound& command) noexcept;
     void Follow(const UseScore& command) noexcept;
     void Follow(const ExchangeWith& command) noexcept;
     void Follow(const Start& command) noexcept;
@@ -150,6 +157,7 @@ private:
     CommandQueue<Command, 256> m_commands;
     HandedOver<const Score> m_scores;
     HandedOver<SoundFont> m_fonts;
+    HandedOver<SoundFont> m_drumFonts;
     HandedOver<const std::vector<int64_t>> m_halts;
     int64_t m_sentCommands{};
     int64_t m_sentMoves{};

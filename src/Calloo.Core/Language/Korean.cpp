@@ -155,7 +155,7 @@ constexpr Texts Korean{
     .savedAs = L"{0}(으)로 저장했습니다.",
     .notSaved = L"{0}을(를) 저장할 수 없습니다.",
     .oldFileRemains = L"이전 버전이 아직 여기에 있습니다: {0}",
-    .drumsSilent = L"피아노 음색에 드럼이 없어 드럼 소리가 나지 않습니다.",
+    .drumsMissing = L"드럼 소리를 불러올 수 없습니다.",
     .soundMissing = L"피아노 음색을 불러올 수 없습니다.",
     .soundNotUsed = L"{0}을(를) 사용할 수 없습니다. 소리는 그대로입니다.",
     .notSoundFont = L"읽을 수 있는 SoundFont(.sf2)가 아닙니다.",
@@ -184,7 +184,7 @@ constexpr Texts Korean{
     .shippedPiano = L"기본 피아노 사용",
     .soundDelay = L"화면과 소리 맞추기",
     .soundDelayHint = L"블루투스 헤드폰처럼 소리가 화면보다 늦으면 여기 값을 높이세요.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

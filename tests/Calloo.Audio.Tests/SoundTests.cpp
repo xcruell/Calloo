@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <numbers>
 #include <random>
@@ -24,12 +25,14 @@ namespace
 
 constexpr int FrameRate = 48000;
 
-std::wstring PianoPath()
+// One of those that Calloo brings along.
+SoundFontRef LoadShipped(const wchar_t* name)
 {
     // This file lies in tests\Calloo.Audio.Tests.
-    return (std::filesystem::path{__FILEW__}.parent_path() / L"../../assets/soundfonts/upright-piano-kw.sf2")
-        .lexically_normal()
-        .wstring();
+    const auto path = std::filesystem::path{__FILEW__}.parent_path() / L"../../assets/soundfonts" / name;
+    const auto loaded = SoundFont::Load(path.lexically_normal().wstring());
+    Assert::IsTrue(loaded.HasValue(), name);
+    return loaded.Value();
 }
 
 // A synthesizer with the piano that Calloo brings along.
@@ -37,9 +40,7 @@ struct Piano
 {
     Piano()
     {
-        const auto loaded = SoundFont::Load(PianoPath());
-        Assert::IsTrue(loaded.HasValue(), L"The piano should be readable");
-        font = loaded.Value();
+        font = LoadShipped(L"upright-piano-kw.sf2");
         sound.SetFrameRate(FrameRate);
         sound.Use(font.get());
     }
@@ -138,6 +139,36 @@ public:
         (void)Loudness(sound, 2);
         sound.Send({MidiStatus::NoteOn | 9, 38, 100});
         Assert::IsTrue(Loudness(sound, 0.2) < Silence);
+    }
+
+    TEST_METHOD(TakesDrumsFromTheSecondSoundFont)
+    {
+        Piano piano;
+        Synthesizer& sound = piano.sound;
+        const SoundFontRef drums = LoadShipped(L"fluid-drums.sf2");
+        Assert::IsTrue(drums->HasDrums());
+        sound.UseDrums(drums.get());
+        // Bass drum, snare drum, closed cymbal, crash cymbal. As loud as the piano, more or less.
+        sound.Send({MidiStatus::NoteOn, 60, 100});
+        const float pianoLoudness = Loudness(sound, 0.2);
+        sound.ReleaseAll();
+        (void)Loudness(sound, 2);
+        for (const uint8_t key : std::initializer_list<uint8_t>{36, 38, 42, 49})
+        {
+            sound.Send({MidiStatus::NoteOn | 9, key, 100});
+            const float loudness = Loudness(sound, 0.2);
+            Assert::IsTrue(loudness > pianoLoudness / 8 && loudness < pianoLoudness * 4,
+                           std::format(L"{}: {} {}", key, loudness, pianoLoudness).c_str());
+            sound.Send({MidiStatus::NoteOff | 9, key, 0});
+            (void)Loudness(sound, 6);
+        }
+        // Another sound for the piano does not end them.
+        sound.Send({MidiStatus::NoteOn | 9, 49, 100});
+        sound.Use(nullptr);
+        Assert::IsTrue(Loudness(sound, 0.2) > Silence);
+        sound.UseDrums(nullptr);
+        (void)Loudness(sound, 0.1);
+        Assert::IsTrue(Loudness(sound, 0.1) < Silence);
     }
 
     TEST_METHOD(SurvivesMoreNotesThanVoices)

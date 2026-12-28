@@ -19,6 +19,11 @@ std::filesystem::path ShippedPiano()
     return slipway::ProgramDirectory() / L"soundfonts" / L"upright-piano-kw.sf2";
 }
 
+std::filesystem::path ShippedDrums()
+{
+    return slipway::ProgramDirectory() / L"soundfonts" / L"fluid-drums.sf2";
+}
+
 std::filesystem::path ShippedExample()
 {
     return slipway::ProgramDirectory() / L"songs" / L"bach-prelude-c-major.mid";
@@ -84,18 +89,19 @@ PlaybackViewModel::PlaybackViewModel(UserSettings& settings, slipway::RecentFile
             });
         });
     // Also the first sound if the user has another one: a large file takes a while, or may be gone.
-    const slipway::Result<SoundFontRef> piano = SoundFont::Load(ShippedPiano().wstring());
-    if (piano.HasValue())
-    {
-        m_player->SetSound(piano.Value());
-        m_hasDrums = piano.Value()->HasDrums();
-    }
-    else
-    {
-        m_errors.Log(L"Piano", piano.Error().path);
-        m_waitingNotices.push_back(
-            std::format(L"{} {}", CurrentTexts().soundMissing(), piano.Error().Message()));
-    }
+    const auto load = [this](const std::filesystem::path& file, void (Player::*use)(SoundFontRef),
+                             const wchar_t* missing) {
+        const slipway::Result<SoundFontRef> font = SoundFont::Load(file.wstring());
+        if (font.HasValue())
+        {
+            ((*m_player).*use)(font.Value());
+            return;
+        }
+        m_errors.Log(L"SoundFont", font.Error().path);
+        m_waitingNotices.push_back(std::format(L"{} {}", missing, font.Error().Message()));
+    };
+    load(ShippedPiano(), &Player::SetSound, CurrentTexts().soundMissing());
+    load(ShippedDrums(), &Player::SetDrums, CurrentTexts().drumsMissing());
     ApplySettings();
 }
 
@@ -225,15 +231,7 @@ std::wstring PlaybackViewModel::NoticeOf(const OpenSong& song, const MidiRepairs
     add(texts.wrongTrackLengths, repairs.wrongTrackLengths);
     add(texts.cutOffTracks, repairs.cutOffTracks);
     add(texts.missingTracks, repairs.missingTracks);
-    std::wstring notice = found.empty() ? std::wstring{} : std::wstring{texts.repaired(song.name, found)};
-    const bool hasDrums = std::ranges::any_of(song.score->Piece().Notes(),
-                                              [](const Note& note) { return note.channel == DrumChannel; });
-    if (hasDrums && !m_hasDrums)
-    {
-        notice += notice.empty() ? L"" : L" ";
-        notice += texts.drumsSilent();
-    }
-    return notice;
+    return found.empty() ? std::wstring{} : std::wstring{texts.repaired(song.name, found)};
 }
 
 void PlaybackViewModel::Activate(size_t tab)
@@ -619,7 +617,6 @@ winrt::fire_and_forget PlaybackViewModel::ChooseSound(std::wstring path)
             co_return;
         }
         m_player->SetSound(font.Value());
-        m_hasDrums = font.Value()->HasDrums();
         if (m_settings.Current().soundFont != path)
         {
             m_settings.Change([&path](Settings& settings) { settings.soundFont = path; });

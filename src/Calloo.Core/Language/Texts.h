@@ -179,7 +179,7 @@ struct Texts
     Phrase<1> oldFileRemains;
 
     // Sound
-    Phrase<> drumsSilent;
+    Phrase<> drumsMissing;
     Phrase<> soundMissing;
     Phrase<1> soundNotUsed;
     Phrase<> notSoundFont;

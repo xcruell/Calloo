@@ -155,7 +155,7 @@ constexpr Texts Romanian{
     .savedAs = L"Salvat ca {0}.",
     .notSaved = L"{0} nu a putut fi salvat.",
     .oldFileRemains = L"Versiunea anterioară se află încă aici: {0}",
-    .drumsSilent = L"Tobele nu se aud, deoarece sunetul de pian nu le conține.",
+    .drumsMissing = L"Sunetul tobelor nu a putut fi încărcat.",
     .soundMissing = L"Sunetul de pian nu a putut fi încărcat.",
     .soundNotUsed = L"{0} nu poate fi folosit. Sunetul rămâne neschimbat.",
     .notSoundFont = L"Acesta nu este un SoundFont lizibil (.sf2).",
@@ -186,7 +186,7 @@ constexpr Texts Romanian{
     .soundDelay = L"Potrivește imaginea cu sunetul",
     .soundDelayHint =
         L"Dacă sunetul vine după imagine, de exemplu la căști Bluetooth, setați aici o valoare mai mare.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

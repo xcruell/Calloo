@@ -38,7 +38,7 @@ public:
     [[nodiscard]] static slipway::Result<SoundFontRef> Read(std::span<const std::byte> bytes,
                                                             const std::wstring& path);
 
-    // Without drums, their channel is silent. A piano would play nonsense.
+    // A piano would play nonsense for the channel of the drums.
     [[nodiscard]] bool HasDrums() const noexcept;
     [[nodiscard]] tsf* Handle() const noexcept;
 

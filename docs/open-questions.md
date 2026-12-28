@@ -11,7 +11,7 @@ Easy to change if they are not right.
   through the song. A loop always covers whole measures.
 - **Speed, loop and tracks belong to the song** and are gone when its tab closes. The metronome and the options of the
   loop belong to the program.
-- **The metronome is a short tone,** and not a drum of the SoundFont, because the piano has no drums.
+- **The metronome is a short tone,** and not a drum, so that it cannot be mistaken for one in the song.
 - **Counting in** takes one measure, at every start and before every round of the loop.
 - **"Only this one"** makes the others silent and hides them as well.
 - **Keys:** Up and Down change the speed, L turns the loop on, A and B set its ends, M turns on the metronome. All of
@@ -63,12 +63,6 @@ Easy to change if they are not right.
 
 ## Later
 
-- **Launcher, single program and updates:** Slipway installs updates only for programs with a launcher and a folder `app`, like
-  Skerry. The launcher exists only in Skerry. Calloo and Tystie need the same, so it should move to Slipway before the first
-  release. Until then `package.ps1` makes a plain folder and a zip file.
-- The credits under "About Calloo" have the heading "Icons" of Slipway, although they name the sound as well.
-- In the light mode, the active tab of Slipway is hard to tell from the others.
 - Slipway shows only one notice at a time. Calloo joins those that belong together.
-- **Drums and other instruments** (wanted): the piano that Calloo brings along has none, so drums stay silent and a notice
-  says so. An own SoundFont with drums works already. Built in, Calloo needs a second, free SoundFont whose license allows
-  passing it on. Size, license and sound have to be compared first, as with the piano.
+- **Other instruments** than piano and drums: they are played as a piano, unless an own SoundFont has them. Fluid R3 GM has
+  all of them, but Calloo would grow by 86 MB without the right channels, or by 112 MB with them.

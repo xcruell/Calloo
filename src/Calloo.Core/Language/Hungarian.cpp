@@ -155,7 +155,7 @@ constexpr Texts Hungarian{
     .savedAs = L"Mentve mint {0}.",
     .notSaved = L"{0} nem menthető.",
     .oldFileRemains = L"Az előző változat még itt van: {0}",
-    .drumsSilent = L"Az ütősök némák, mert a zongorahang nem tartalmaz ilyet.",
+    .drumsMissing = L"A dob hangját nem sikerült betölteni.",
     .soundMissing = L"A zongorahang nem tölthető be.",
     .soundNotUsed = L"A(z) {0} nem használható. A hangzás változatlan marad.",
     .notSoundFont = L"Ez nem olvasható SoundFont (.sf2).",
@@ -186,7 +186,7 @@ constexpr Texts Hungarian{
     .soundDelay = L"Kép és hang összehangolása",
     .soundDelayHint =
         L"Ha a hang később jön, mint a kép, például Bluetooth-fejhallgatónál, állíts be itt nagyobb értéket.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

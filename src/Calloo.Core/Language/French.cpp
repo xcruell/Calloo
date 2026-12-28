@@ -155,7 +155,7 @@ constexpr Texts French{
     .savedAs = L"Enregistré sous {0}.",
     .notSaved = L"Impossible d’enregistrer {0}.",
     .oldFileRemains = L"L’ancienne version se trouve encore ici : {0}",
-    .drumsSilent = L"La batterie reste muette, car le son de piano n’en contient pas.",
+    .drumsMissing = L"Le son de la batterie n’a pas pu être chargé.",
     .soundMissing = L"Impossible de charger le son de piano.",
     .soundNotUsed = L"{0} ne peut pas être utilisé. Le son reste le même.",
     .notSoundFont = L"Ce n’est pas un SoundFont lisible (.sf2).",
@@ -186,7 +186,7 @@ constexpr Texts French{
     .soundDelay = L"Accorder l’image et le son",
     .soundDelayHint = L"Si le son arrive après l’image, par exemple avec un casque Bluetooth, choisissez ici "
                       L"une valeur plus élevée.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

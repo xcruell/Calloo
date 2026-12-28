@@ -155,7 +155,7 @@ constexpr Texts Vietnamese{
     .savedAs = L"Đã lưu thành {0}.",
     .notSaved = L"Không thể lưu {0}.",
     .oldFileRemains = L"Phiên bản trước vẫn còn ở đây: {0}",
-    .drumsSilent = L"Trống không phát tiếng vì âm thanh piano không có trống.",
+    .drumsMissing = L"Không thể tải âm thanh trống.",
     .soundMissing = L"Không thể tải âm thanh piano.",
     .soundNotUsed = L"Không thể dùng {0}. Âm thanh vẫn như cũ.",
     .notSoundFont = L"Đây không phải SoundFont đọc được (.sf2).",
@@ -185,7 +185,7 @@ constexpr Texts Vietnamese{
     .soundDelay = L"Khớp hình và tiếng",
     .soundDelayHint =
         L"Nếu tiếng đến muộn hơn hình, ví dụ với tai nghe Bluetooth, hãy đặt giá trị cao hơn ở đây.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

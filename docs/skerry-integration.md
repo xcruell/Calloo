@@ -29,4 +29,4 @@ HKCU\Software\Microsoft\Windows\CurrentVersion\App Paths\Calloo.exe
 - No administrator rights are needed.
 - Turning it off removes the key again. Nothing else is written.
 - Skerry shows the entry only if the key exists and the file in it exists as well.
-- `ProgramRegistration` in Slipway does this, so that Tystie can do the same with `Tystie.exe`.
+- `ProgramRegistration` in Slipway does this, for all programs of the family.

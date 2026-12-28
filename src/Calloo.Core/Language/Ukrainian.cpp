@@ -155,7 +155,7 @@ constexpr Texts Ukrainian{
     .savedAs = L"Збережено як {0}.",
     .notSaved = L"Не вдалося зберегти {0}.",
     .oldFileRemains = L"Попередня версія досі тут: {0}",
-    .drumsSilent = L"Ударні не звучать, бо у звуці фортепіано їх немає.",
+    .drumsMissing = L"Не вдалося завантажити звук ударних.",
     .soundMissing = L"Не вдалося завантажити звук фортепіано.",
     .soundNotUsed = L"{0} не можна використати. Звук залишається попереднім.",
     .notSoundFont = L"Це не читабельний SoundFont (.sf2).",
@@ -186,7 +186,7 @@ constexpr Texts Ukrainian{
     .soundDelay = L"Узгодити зображення та звук",
     .soundDelayHint =
         L"Якщо звук відстає від зображення, наприклад у навушниках Bluetooth, задайте тут більше значення.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

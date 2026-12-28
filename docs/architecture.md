@@ -44,7 +44,7 @@ settings and languages come from Slipway, see its `docs/parts.md`.
 |---|---|
 | `SoundFontCheck` | Whether every table of a SoundFont stays within the file |
 | `SoundFont` | A sound that is ready to be played. Together with `Synthesizer` the only one that knows TinySoundFont. |
-| `Synthesizer` | Turning messages into sound, and fading out when the SoundFont changes |
+| `Synthesizer` | Turning messages into sound, taking the drums from a second SoundFont if necessary, and fading out when the SoundFont changes |
 | `MidiInput` | The MIDI keyboard that is used: choosing it, losing it, and what its messages mean. `MidiPort` is Windows, or a test. |
 | `DeviceChanges` | Notices when something is plugged in or out |
 | `HandedOver` | Giving an object to the audio thread, and freeing it in the UI thread afterwards |
@@ -67,7 +67,7 @@ settings and languages come from Slipway, see its `docs/parts.md`.
 | `Views/MainWindow` | Tabs, full screen, the question before something is lost. Commands and menu are in `MainWindowCommands.cpp`. |
 | `Views/AreaSwitch`, `PracticeBar` | Playing, practicing or editing, and the tools and the overview for practicing |
 | `Views/NewSongDialog` | Tempo and meter of an empty song |
-| `Views/EmptyPage`, `SettingsPage` | What the window shows without a song, and the settings that Slipway brings along |
+| `Views/SettingsPage` | The settings that Slipway brings along |
 | `ViewModels/PlaybackViewModel` | Open songs, and playing the active one |
 | `ViewModels/SongEditing` | The selection and every change to the active song |
 | `ViewModels/LivePlaying` | What the user plays, whatever it is played on, and the MIDI keyboard |
@@ -108,7 +108,9 @@ A `Score` lives until the audio thread has taken the next one; the UI thread fre
 - **The synthesizer is optimized in debug builds too.** Otherwise it would be too slow for the audio thread.
 - **The colors of the hands have a fixed luminance** instead of a fixed tone, so that they keep their contrast to the
   background and to each other in every color style.
-- **Drums are silent** as long as the SoundFont has none. A piano playing the notes of a drum would be wrong.
+- **The drums are a SoundFont of their own**, because the piano has none. `fluid-drums.sf2` contains the 31 drum kits of
+  Fluid R3 GM (MIT), without its other instruments, which would need more than 85 MB. It also helps out if an own
+  SoundFont has no drums.
 - **SoundFonts are checked before TinySoundFont reads them**, because it trusts the numbers in the file. A test damages
   a SoundFont in 20,000 ways.
 - **The names of the notes are arranged once.** Doing it in every picture took more time than all the rest together.

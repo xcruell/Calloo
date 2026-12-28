@@ -3,6 +3,7 @@
 
 #include "Platform/StartFiles.h"
 #include "Slipway/Composition/ProgramLanguage.h"
+#include "Slipway/Updates/UpdateInstallation.h"
 
 namespace winrt::Calloo::implementation
 {
@@ -25,17 +26,30 @@ void App::OnLaunched(Microsoft::UI::Xaml::LaunchActivatedEventArgs const&)
     {
         // Until the settings are read. If that fails, the message is at least in the language of Windows.
         slipway::ApplyLanguage({});
-        const std::vector<std::wstring> files = calloo::StartFiles(GetCommandLineW());
-        if (m_instance.HandOver(files))
+        const auto options = slipway::StartOptions::Parse(GetCommandLineW());
+        // The new version that installs itself runs beside the old one.
+        if (!options.installation)
+        {
+            m_instance.emplace(calloo::Identity.name);
+        }
+        const std::vector<std::wstring> files =
+            options.BelongsToUpdate() ? std::vector<std::wstring>{} : calloo::StartFiles(GetCommandLineW());
+        if (m_instance && m_instance->HandOver(files))
         {
             Exit();
             return;
         }
         m_services = std::make_unique<calloo::Services>();
         slipway::ApplyLanguage(m_services->settings.Current().shared.language);
+        if (slipway::ContinueUpdate(
+                {calloo::Identity, m_services->internetThread, m_services->files, m_services->errors, {}},
+                options, m_services->updates, [strong = get_strong()] { strong->Exit(); }))
+        {
+            return;
+        }
         OpenWindow(std::nullopt);
-        m_instance.Receive([this](std::vector<std::wstring> later) { Receive(std::move(later)); },
-                           [this] { m_services->errors.ReportCurrentException(L"Another start"); });
+        m_instance->Receive([this](std::vector<std::wstring> later) { Receive(std::move(later)); },
+                            [this] { m_services->errors.ReportCurrentException(L"Another start"); });
         m_services->playback.Open(files);
         m_services->logger.Write(
             slipway::LogLevel::Info, L"Startup",

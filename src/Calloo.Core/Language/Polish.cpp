@@ -155,7 +155,7 @@ constexpr Texts Polish{
     .savedAs = L"Zapisano jako {0}.",
     .notSaved = L"Nie można zapisać {0}.",
     .oldFileRemains = L"Poprzednia wersja nadal znajduje się tutaj: {0}",
-    .drumsSilent = L"Perkusja jest niema, ponieważ brzmienie fortepianu jej nie zawiera.",
+    .drumsMissing = L"Nie udało się wczytać brzmienia perkusji.",
     .soundMissing = L"Nie można wczytać brzmienia fortepianu.",
     .soundNotUsed = L"Nie można użyć {0}. Brzmienie pozostaje bez zmian.",
     .notSoundFont = L"To nie jest czytelny SoundFont (.sf2).",
@@ -186,7 +186,7 @@ constexpr Texts Polish{
     .soundDelay = L"Dopasuj obraz i dźwięk",
     .soundDelayHint = L"Jeśli dźwięk jest spóźniony względem obrazu, na przykład w słuchawkach Bluetooth, "
                       L"ustaw tu większą wartość.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

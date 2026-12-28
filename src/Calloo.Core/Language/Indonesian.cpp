@@ -155,7 +155,7 @@ constexpr Texts Indonesian{
     .savedAs = L"Disimpan sebagai {0}.",
     .notSaved = L"{0} tidak dapat disimpan.",
     .oldFileRemains = L"Versi sebelumnya masih ada di sini: {0}",
-    .drumsSilent = L"Drum tidak bersuara karena suara piano tidak memuatnya.",
+    .drumsMissing = L"Suara drum tidak dapat dimuat.",
     .soundMissing = L"Suara piano tidak dapat dimuat.",
     .soundNotUsed = L"{0} tidak dapat dipakai. Suara tetap seperti semula.",
     .notSoundFont = L"Ini bukan SoundFont yang terbaca (.sf2).",
@@ -186,7 +186,7 @@ constexpr Texts Indonesian{
     .soundDelay = L"Selaraskan gambar dan suara",
     .soundDelayHint = L"Jika suara datang lebih lambat dari gambar, misalnya dengan headphone Bluetooth, "
                       L"atur nilai yang lebih tinggi di sini.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

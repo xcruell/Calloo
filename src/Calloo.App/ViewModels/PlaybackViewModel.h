@@ -138,7 +138,6 @@ private:
     int64_t m_wantedTime{};
     OutputState m_output{OutputState::Starting};
     // For what the user should know about it. It plays in the audio thread.
-    bool m_hasDrums{};
     // Counts the choices, because a large file may be ready later than a small one.
     int m_soundChoice{};
     // Empty only while this object is created. Last member: its thread uses the others.

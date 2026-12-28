@@ -36,10 +36,6 @@
     <x:Double x:Key="PartNameWidth">190</x:Double>
     <x:Double x:Key="PartDotSize">12</x:Double>
     <x:Double x:Key="PartSpacing">8</x:Double>
-    <x:Double x:Key="EmptySpacing">12</x:Double>
-    <x:Double x:Key="EmptyIconSize">64</x:Double>
-    <x:Double x:Key="RecentListWidth">420</x:Double>
-    <x:Double x:Key="RecentNameWidth">360</x:Double>
 
     <Style x:Key="PlayButtonStyle" BasedOn="{StaticResource IconButtonStyle}" TargetType="Button">
         <Setter Property="Width" Value="{StaticResource PlayButtonSize}" />
@@ -108,15 +104,6 @@
         <Setter Property="FontSize" Value="{StaticResource BodyFontSize}" />
         <Setter Property="Width" Value="{StaticResource PartNameWidth}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-    </Style>
-
-    <Style x:Key="RecentButtonStyle" BasedOn="{StaticResource ToolbarButtonStyle}" TargetType="Button">
-        <Setter Property="Width" Value="NaN" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-    </Style>
-
-    <Style x:Key="RecentNameStyle" BasedOn="{StaticResource PartNameStyle}" TargetType="TextBlock">
-        <Setter Property="Width" Value="{StaticResource RecentNameWidth}" />
     </Style>
 
     <Style x:Key="PartDotStyle" TargetType="Ellipse">

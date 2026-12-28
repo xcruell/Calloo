@@ -155,7 +155,7 @@ constexpr Texts Portuguese{
     .savedAs = L"Guardado como {0}.",
     .notSaved = L"Não foi possível salvar {0}.",
     .oldFileRemains = L"A versão anterior ainda está aqui: {0}",
-    .drumsSilent = L"A bateria fica muda, porque o som de piano não a contém.",
+    .drumsMissing = L"Não foi possível carregar o som da bateria.",
     .soundMissing = L"Não foi possível carregar o som de piano.",
     .soundNotUsed = L"Não é possível usar {0}. O som continua como está.",
     .notSoundFont = L"Não é um SoundFont legível (.sf2).",
@@ -186,7 +186,7 @@ constexpr Texts Portuguese{
     .soundDelay = L"Ajustar imagem e som",
     .soundDelayHint =
         L"Se o som chega depois da imagem, por exemplo com fones Bluetooth, escolha aqui um valor maior.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

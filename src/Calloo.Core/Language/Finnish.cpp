@@ -155,7 +155,7 @@ constexpr Texts Finnish{
     .savedAs = L"Tallennettu nimellä {0}.",
     .notSaved = L"Tiedostoa {0} ei voitu tallentaa.",
     .oldFileRemains = L"Edellinen versio on yhä täällä: {0}",
-    .drumsSilent = L"Rummut ovat hiljaa, koska pianon ääni ei sisällä niitä.",
+    .drumsMissing = L"Rumpujen ääntä ei voitu ladata.",
     .soundMissing = L"Pianon ääntä ei voitu ladata.",
     .soundNotUsed = L"Tiedostoa {0} ei voi käyttää. Sointi pysyy ennallaan.",
     .notSoundFont = L"Tämä ei ole luettava SoundFont (.sf2).",
@@ -186,7 +186,7 @@ constexpr Texts Finnish{
     .soundDelay = L"Sovita kuva ja ääni",
     .soundDelayHint =
         L"Jos ääni tulee kuvaa myöhemmin, esimerkiksi Bluetooth-kuulokkeilla, aseta tähän suurempi arvo.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

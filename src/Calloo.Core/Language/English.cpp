@@ -155,7 +155,7 @@ constexpr Texts English{
     .savedAs = L"Saved as {0}.",
     .notSaved = L"{0} could not be saved.",
     .oldFileRemains = L"The previous version is still there: {0}",
-    .drumsSilent = L"The drums are silent, because the piano sound has none.",
+    .drumsMissing = L"The drum sound could not be loaded.",
     .soundMissing = L"The piano sound could not be loaded.",
     .soundNotUsed = L"{0} cannot be used. The sound stays as it is.",
     .notSoundFont = L"This is not a readable SoundFont (.sf2).",
@@ -186,7 +186,7 @@ constexpr Texts English{
     .soundDelay = L"Match picture and sound",
     .soundDelayHint = L"If the sound comes later than the picture, for example with Bluetooth headphones, "
                       L"set a higher value here.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

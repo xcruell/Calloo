@@ -155,7 +155,7 @@ constexpr Texts Czech{
     .savedAs = L"Uloženo jako {0}.",
     .notSaved = L"{0} se nepodařilo uložit.",
     .oldFileRemains = L"Předchozí verze je stále zde: {0}",
-    .drumsSilent = L"Bicí jsou ztlumené, protože zvuk klavíru je neobsahuje.",
+    .drumsMissing = L"Zvuk bicích se nepodařilo načíst.",
     .soundMissing = L"Zvuk klavíru se nepodařilo načíst.",
     .soundNotUsed = L"{0} nelze použít. Zvuk zůstává stejný.",
     .notSoundFont = L"Toto není čitelný SoundFont (.sf2).",
@@ -186,7 +186,7 @@ constexpr Texts Czech{
     .soundDelay = L"Sladit obraz a zvuk",
     .soundDelayHint = L"Pokud zvuk přichází později než obraz, například u sluchátek Bluetooth, nastavte zde "
                       L"vyšší hodnotu.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

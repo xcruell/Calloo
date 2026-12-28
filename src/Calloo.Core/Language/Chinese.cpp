@@ -155,7 +155,7 @@ constexpr Texts Chinese{
     .savedAs = L"已保存为 {0}。",
     .notSaved = L"无法保存 {0}。",
     .oldFileRemains = L"旧版本仍在此处：{0}",
-    .drumsSilent = L"鼓声静音，因为钢琴音色中不含鼓。",
+    .drumsMissing = L"无法加载鼓组音色。",
     .soundMissing = L"无法加载钢琴音色。",
     .soundNotUsed = L"无法使用 {0}。音色保持不变。",
     .notSoundFont = L"这不是可读取的 SoundFont (.sf2)。",
@@ -184,7 +184,7 @@ constexpr Texts Chinese{
     .shippedPiano = L"使用自带的钢琴",
     .soundDelay = L"对齐画面与声音",
     .soundDelayHint = L"如果声音比画面晚，例如使用蓝牙耳机时，请在此设置更大的值。",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

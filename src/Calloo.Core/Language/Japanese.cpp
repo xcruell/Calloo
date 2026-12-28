@@ -155,7 +155,7 @@ constexpr Texts Japanese{
     .savedAs = L"{0} として保存しました。",
     .notSaved = L"{0} を保存できませんでした。",
     .oldFileRemains = L"以前のバージョンがまだここにあります: {0}",
-    .drumsSilent = L"ピアノの音色にドラムが含まれないため、ドラムは鳴りません。",
+    .drumsMissing = L"ドラムの音を読み込めませんでした。",
     .soundMissing = L"ピアノの音色を読み込めませんでした。",
     .soundNotUsed = L"{0} は使えません。音色はそのままです。",
     .notSoundFont = L"読み取れる SoundFont (.sf2) ではありません。",
@@ -184,7 +184,7 @@ constexpr Texts Japanese{
     .shippedPiano = L"付属のピアノを使う",
     .soundDelay = L"映像と音を合わせる",
     .soundDelayHint = L"Bluetooth ヘッドホンなどで音が映像より遅れるときは、ここの値を大きくしてください。",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

@@ -155,7 +155,7 @@ constexpr Texts Dutch{
     .savedAs = L"Opgeslagen als {0}.",
     .notSaved = L"{0} kon niet worden opgeslagen.",
     .oldFileRemains = L"De vorige versie staat nog hier: {0}",
-    .drumsSilent = L"Het slagwerk blijft stil, omdat de pianoklank er geen bevat.",
+    .drumsMissing = L"Het drumgeluid kon niet worden geladen.",
     .soundMissing = L"De pianoklank kon niet worden geladen.",
     .soundNotUsed = L"{0} kan niet worden gebruikt. De klank blijft zoals die is.",
     .notSoundFont = L"Dit is geen leesbare SoundFont (.sf2).",
@@ -186,7 +186,7 @@ constexpr Texts Dutch{
     .soundDelay = L"Beeld en geluid gelijkzetten",
     .soundDelayHint = L"Komt het geluid later dan het beeld, bijvoorbeeld bij een Bluetooth-koptelefoon, "
                       L"stel hier dan een hogere waarde in.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

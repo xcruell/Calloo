@@ -155,7 +155,7 @@ constexpr Texts Russian{
     .savedAs = L"Сохранено как {0}.",
     .notSaved = L"Не удалось сохранить {0}.",
     .oldFileRemains = L"Прежняя версия всё ещё находится здесь: {0}",
-    .drumsSilent = L"Ударные не звучат: в звуке фортепиано их нет.",
+    .drumsMissing = L"Не удалось загрузить звук ударных.",
     .soundMissing = L"Не удалось загрузить звук фортепиано.",
     .soundNotUsed = L"{0} нельзя использовать. Звук остаётся прежним.",
     .notSoundFont = L"Это не читаемый SoundFont (.sf2).",
@@ -186,7 +186,7 @@ constexpr Texts Russian{
     .soundDelay = L"Согласовать картинку и звук",
     .soundDelayHint =
         L"Если звук отстаёт от картинки, например в Bluetooth-наушниках, задайте здесь большее значение.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 

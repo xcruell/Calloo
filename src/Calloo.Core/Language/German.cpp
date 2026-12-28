@@ -155,7 +155,7 @@ constexpr Texts German{
     .savedAs = L"Gespeichert als {0}.",
     .notSaved = L"{0} konnte nicht gespeichert werden.",
     .oldFileRemains = L"Die vorherige Fassung liegt noch hier: {0}",
-    .drumsSilent = L"Das Schlagzeug bleibt stumm, weil der Klavierklang keines enthält.",
+    .drumsMissing = L"Der Schlagzeugklang konnte nicht geladen werden.",
     .soundMissing = L"Der Klavierklang konnte nicht geladen werden.",
     .soundNotUsed = L"{0} kann nicht verwendet werden. Der bisherige Klang bleibt.",
     .notSoundFont = L"Das ist kein lesbarer SoundFont (.sf2).",
@@ -186,7 +186,7 @@ constexpr Texts German{
     .soundDelay = L"Bild und Ton abgleichen",
     .soundDelayHint = L"Kommt der Ton später als das Bild, zum Beispiel bei Bluetooth-Kopfhörern, dann stell "
                       L"hier einen höheren Wert ein.",
-    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluent UI "
+    .credits = L"TinySoundFont (Bernhard Schelling, MIT) · Upright Piano KW (FreePats, CC0) · Fluid R3 (Frank Wen, MIT) · Fluent UI "
                L"System Icons (Microsoft, MIT) · circle-flags (HatScripts, MIT)",
 };
 
