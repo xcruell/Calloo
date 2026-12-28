@@ -1,7 +1,9 @@
 #pragma once
 
 #include "Display/NoteNames.h"
+#include "Live/OnScreenKeyboard.h"
 #include "Playback/Sequencer.h"
+#include "Practice/PracticeSession.h"
 #include "ProgramVersion.h"
 #include "Slipway.Core/Settings/SettingsFile.h"
 #include "Slipway/Composition/UserSettings.h"
@@ -53,12 +55,22 @@ struct LoopSettings
     int targetSpeed{100};
 };
 
+struct LiveSettings
+{
+    // Empty for the first one that is connected.
+    std::wstring midiKeyboard;
+    // Where the computer keys start.
+    int octave{3};
+};
+
 struct Settings
 {
     slipway::Settings shared;
     StageSettings stage;
     LoopSettings loop;
     MetronomeOptions metronome;
+    LiveSettings live;
+    PracticeOptions practice;
     // Empty for the piano that Calloo brings along.
     std::wstring soundFont;
 };

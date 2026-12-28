@@ -40,6 +40,8 @@ constexpr std::array Keyboards{Keyboard{25, L"25", {48, 72}},
                                Keyboard{88, L"88", {LowestPianoKey, HighestPianoKey}}};
 // For the range that was marked in the editor.
 constexpr int MarkedKeyCount = 0;
+// For the one that was found by striking its first and its last key.
+constexpr int DetectedKeyCount = -1;
 
 template <typename Element> void UseStyle(Element const& element, const wchar_t* name)
 {
@@ -69,7 +71,6 @@ EditBar::EditBar(SongEditing& editing, slipway::IconProvider& icons, slipway::Er
     const Texts& texts = CurrentTexts();
     m_bar.Orientation(Orientation::Horizontal);
     m_bar.Spacing(slipway::ThemeResource<double>(L"TransportOptionSpacing"));
-    m_bar.Margin(slipway::ThemeResource<Thickness>(L"EditBarMargin"));
     for (const Button& button : {m_undo, m_redo})
     {
         UseStyle(button, L"TransportOptionStyle");
@@ -115,6 +116,23 @@ void EditBar::Update()
     }
 }
 
+void EditBar::Played(uint8_t key)
+{
+    if (!m_isDetecting || !m_openPanel)
+    {
+        return;
+    }
+    const KeyRange struck = m_struckKeys.value_or(KeyRange{key, key});
+    m_struckKeys = {std::min(struck.lowest, key), std::max(struck.highest, key)};
+    // With less, nothing could be fitted to it.
+    if (m_struckKeys->highest - m_struckKeys->lowest + 1 >= KeysPerOctave)
+    {
+        m_detectedKeys = m_struckKeys;
+        m_keyCount = DetectedKeyCount;
+        m_openPanel.Content(CreateRangePanel());
+    }
+}
+
 void EditBar::AddTool(const wchar_t* name, slipway::IconName icon, CreatePanel create)
 {
     Button button;
@@ -135,6 +153,7 @@ void EditBar::AddTool(const wchar_t* name, slipway::IconName icon, CreatePanel c
     flyout.Closed([this](auto&&, auto&&) {
         m_errors.Guard(ErrorContext, [&] {
             m_openPanel = nullptr;
+            m_isDetecting = false;
             m_editing.EndTrying();
         });
     });
@@ -200,6 +219,7 @@ UIElement EditBar::CreateNotesPanel()
         slipway::AddButton(panel, name, m_errors,
                            [this, semitones] { m_editing.TransposeSelection(semitones); });
     }
+    slipway::AddButton(panel, texts.straighten(), m_errors, [this] { m_editing.StraightenSelection(); });
     const slipway::ValueSlider velocity{
         {.name = texts.velocity(),
          .unit = L"",
@@ -327,9 +347,22 @@ UIElement EditBar::CreateRangePanel()
     {
         add(texts.markedKeys(), MarkedKeyCount);
     }
+    if (m_detectedKeys)
+    {
+        add(texts.detectedKeys(), DetectedKeyCount);
+    }
     slipway::AddChoices(panel, texts.keysOfKeyboard(), std::move(choices), m_errors);
-    slipway::AddHint(panel, texts.markedKeysHint());
+    slipway::AddHint(panel, m_isDetecting ? texts.detectKeysHint() : texts.markedKeysHint());
+    slipway::AddButton(panel, texts.detectKeys(), m_errors, [this] {
+        m_isDetecting = true;
+        m_struckKeys.reset();
+        m_openPanel.Content(CreateRangePanel());
+    });
     *update = AddProposal(panel, [this, marked] {
+        if (m_keyCount == DetectedKeyCount)
+        {
+            return ProposeRange(m_detectedKeys.value());
+        }
         const auto keyboard = std::ranges::find(Keyboards, m_keyCount, &Keyboard::keyCount);
         return ProposeRange(keyboard == Keyboards.end() ? marked.value() : keyboard->range);
     });

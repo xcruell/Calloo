@@ -10,8 +10,10 @@
 #include "Slipway/Controls/TabStrip.h"
 #include "Slipway/Themes/DesktopGlass.h"
 #include "Slipway/Window/WindowFrame.h"
+#include "Views/AreaSwitch.h"
 #include "Views/EditBar.h"
 #include "Views/PianoRollView.h"
+#include "Views/PracticeBar.h"
 #include "Views/SettingsPage.h"
 #include "Views/StageView.h"
 #include "Views/TransportBar.h"
@@ -41,6 +43,8 @@ private:
     void ConnectWindow();
     void ConnectSongs();
     void ConnectEditor();
+    // The keys of the computer play while the user has turned that on.
+    void ConnectComputerKeys();
     void AcceptFiles();
     void Finish();
     void AddCommand(
@@ -51,7 +55,12 @@ private:
     void AddCommands();
     // What one sets while practicing: speed, loop and metronome.
     void AddPracticeCommands();
+    void AddRecordingCommands();
     void AddEditCommands();
+    void CreateNewSong();
+    // Also when there is no song yet.
+    void ToggleRecording();
+    void OfferLeftRecordings();
     void ShowMenu();
     // The commands with these names, in this order. An empty name stands for a line.
     void AddToMenu(slipway::CommandMenu& menu, std::initializer_list<const wchar_t*> names) const;
@@ -62,6 +71,8 @@ private:
     void Update();
     void Paint();
     void ShowEditor(bool isShown);
+    void ShowArea(calloo::Area area);
+    [[nodiscard]] calloo::Area CurrentArea() const;
     // Asks first if something would be lost.
     void CloseTab(size_t tab);
     void CloseActiveTab();
@@ -88,7 +99,11 @@ private:
     std::unique_ptr<calloo::TransportBar> m_transport;
     std::unique_ptr<calloo::PianoRollView> m_roll;
     std::unique_ptr<calloo::EditBar> m_editBar;
+    std::unique_ptr<calloo::PracticeBar> m_practiceBar;
+    std::unique_ptr<calloo::AreaSwitch> m_areas;
     bool m_isShowingEditor{};
+    // Whether plain keys belong to the window at the moment.
+    bool m_hasPlainKeys{true};
     Microsoft::UI::Xaml::Input::FocusManager::GotFocus_revoker m_focusMoved;
     // Only while the settings are visible.
     std::unique_ptr<calloo::SettingsPage> m_settingsPage;

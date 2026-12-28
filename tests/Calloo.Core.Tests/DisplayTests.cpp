@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <format>
 
+#include "Display/FeedbackColors.h"
 #include "Display/KeyLayout.h"
 #include "Display/NoteNames.h"
 #include "Display/NotePalette.h"
@@ -79,6 +80,44 @@ public:
                         .c_str());
             }
         }
+    }
+
+    TEST_METHOD(KeepsFeedbackVisibleInAllStyles)
+    {
+        for (const slipway::ColorStyle& style : slipway::ColorStyles())
+        {
+            for (const bool isDark : {true, false})
+            {
+                const slipway::ColorPalette& palette = isDark ? style.dark : style.light;
+                const slipway::ColorValue stage = slipway::Blend(palette.surface, palette.windowBackground);
+                for (const Verdict verdict :
+                     {Verdict::Right, Verdict::Early, Verdict::Late, Verdict::Wrong, Verdict::Missed})
+                {
+                    const double contrast = slipway::Contrast(FeedbackColors{isDark}.Of(verdict), stage);
+                    Assert::IsTrue(contrast >= 3, std::format(L"{} {} {}: {:.2f}", style.id, isDark,
+                                                              static_cast<int>(verdict), contrast)
+                                                      .c_str());
+                }
+            }
+        }
+    }
+
+    TEST_METHOD(FindsTheKeyBelowThePointer)
+    {
+        const KeyLayout layout{{}, 520};
+        for (int key = LowestPianoKey; key <= HighestPianoKey; ++key)
+        {
+            const KeyLayout::Place place = layout.Of(key);
+            const float middle = place.left + place.width / 2;
+            const float depth = IsBlackKey(key) ? 0.3f : 0.9f;
+            Assert::IsTrue(layout.KeyAt(middle, depth) == key);
+        }
+        // Below a black key, the white ones begin.
+        const KeyLayout::Place black = layout.Of(61);
+        Assert::IsTrue(layout.KeyAt(black.left + 0.5f, 0.9f) == 60);
+        Assert::IsFalse(layout.KeyAt(100, -0.1f).has_value());
+        Assert::IsFalse(layout.KeyAt(100, 1.1f).has_value());
+        Assert::IsFalse(layout.KeyAt(-1, 0.9f).has_value());
     }
 
     TEST_METHOD(NamesNotes)

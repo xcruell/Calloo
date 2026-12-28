@@ -137,6 +137,7 @@ void Sequencer::SetScore(const Score* score, int64_t time) noexcept
     m_isRunning = false;
     m_loop = {};
     m_muted.reset();
+    m_halts = nullptr;
     JumpTo(time);
 }
 
@@ -159,7 +160,7 @@ void Sequencer::Play() noexcept
     {
         return;
     }
-    if (m_place.time >= m_score->EndTime())
+    if (m_place.time >= m_score->EndTime() && !m_hasOpenEnd)
     {
         JumpTo(0);
     }
@@ -176,6 +177,7 @@ void Sequencer::Pause() noexcept
     if (m_isRunning)
     {
         m_isRunning = false;
+        m_isHalted = false;
         StopCountingIn();
         m_sound.ReleaseAll();
         // The pedal may still be down when the music goes on.
@@ -187,6 +189,7 @@ void Sequencer::Pause() noexcept
 void Sequencer::JumpTo(int64_t time) noexcept
 {
     m_place = {m_score ? std::clamp<int64_t>(time, 0, m_score->EndTime()) : 0, 0};
+    ForgetPassed();
     StopCountingIn();
     CheckLoop();
     m_sound.ReleaseAll();
@@ -245,6 +248,39 @@ void Sequencer::SetOpenEnd(bool isOpen) noexcept
     Note();
 }
 
+void Sequencer::SetHalts(const std::vector<int64_t>* times) noexcept
+{
+    m_halts = times;
+    ForgetPassed();
+    Note();
+}
+
+void Sequencer::Pass(int64_t halt) noexcept
+{
+    if (halt == NextHalt())
+    {
+        m_passed = halt;
+        m_isHalted = false;
+        Note();
+    }
+}
+
+void Sequencer::ForgetPassed() noexcept
+{
+    m_passed = m_place.time - 1;
+    m_isHalted = false;
+}
+
+int64_t Sequencer::NextHalt() const noexcept
+{
+    if (!m_halts || m_hasOpenEnd)
+    {
+        return NeverReached;
+    }
+    const auto next = std::ranges::upper_bound(*m_halts, m_passed);
+    return next == m_halts->end() ? NeverReached : *next;
+}
+
 void Sequencer::SoundChanged() noexcept
 {
     if (m_score)
@@ -264,7 +300,14 @@ void Sequencer::Render(std::span<float> samples) noexcept
     {
         int64_t frames = static_cast<int64_t>(samples.size() / 2);
         const bool isCounting = m_beatsToCount > 0;
-        if (m_isRunning)
+        if (m_isRunning && !isCounting && !m_isHalted && m_place.time >= NextHalt())
+        {
+            m_place = {NextHalt(), 0};
+            m_isHalted = true;
+            Note();
+        }
+        const bool isMoving = m_isRunning && !m_isHalted;
+        if (isMoving)
         {
             frames = isCounting ? CountDue(frames) : PlayDue(frames);
         }
@@ -273,7 +316,7 @@ void Sequencer::Render(std::span<float> samples) noexcept
         m_metronome.AddTo(part);
         samples = samples.subspan(part.size());
         m_frame += frames;
-        if (!m_isRunning)
+        if (!isMoving)
         {
             continue;
         }
@@ -344,7 +387,7 @@ int64_t Sequencer::PlayDue(int64_t limit) noexcept
             m_sound.Send(due.message);
         }
     }
-    int64_t next = EndOfPart();
+    int64_t next = std::min(EndOfPart(), NextHalt());
     if (m_next < messages.size())
     {
         next = std::min(next, messages[m_next].time);
@@ -427,6 +470,7 @@ void Sequencer::ReachEnd() noexcept
         // What the last sample was too long stays in the position, so that no round is longer than another.
         const int64_t beyond = m_place.time - m_loop.endTime;
         m_place.time = m_loop.startTime;
+        ForgetPassed();
         Prepare();
         if (m_loop.speedStep > 0 && m_speed < m_loop.targetSpeed)
         {
@@ -448,14 +492,18 @@ void Sequencer::ReachEnd() noexcept
 
 void Sequencer::Note() noexcept
 {
+    const int64_t countIn =
+        m_beatsToCount > 0 ? std::max<int64_t>(m_beatsToCount * m_countedBeatLength - m_countPlace.time, 1)
+                           : 0;
     m_clock.Note({.frame = m_frame,
                   .score = m_score,
                   .time = m_place.time,
                   .rest = m_place.rest,
-                  .speed = m_isRunning && m_beatsToCount == 0 ? Step() : 0,
+                  .speed = m_isRunning && !m_isHalted ? Step() : 0,
                   .frameRate = int64_t{100} * m_frameRate,
                   .isRunning = m_isRunning,
-                  .speedPercent = m_speed});
+                  .speedPercent = m_speed,
+                  .countIn = countIn});
 }
 
 } // namespace calloo

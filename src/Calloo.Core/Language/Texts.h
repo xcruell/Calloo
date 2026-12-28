@@ -53,6 +53,67 @@ struct Texts
     Phrase<> see;
     Phrase<> alone;
 
+    // Playing and recording
+    Phrase<> playPiano;
+    Phrase<> midiKeyboard;
+    Phrase<> noMidiKeyboard;
+    Phrase<1> midiInUse;
+    Phrase<> computerKeys;
+    Phrase<> computerKeysHint;
+    Phrase<> octave;
+    Phrase<> keysOctaveUp;
+    Phrase<> keysOctaveDown;
+    Phrase<> record;
+    Phrase<> stopRecording;
+    Phrase<> recording;
+    Phrase<> nothingRecorded;
+    Phrase<> partlyRecorded;
+    Phrase<> notBackedUp;
+    Phrase<> newSong;
+    Phrase<> newSongHint;
+    Phrase<> quartersPerMinute;
+    Phrase<> meter;
+    Phrase<> detectedKeys;
+    Phrase<> detectKeys;
+    Phrase<> detectKeysHint;
+    Phrase<> straighten;
+    Phrase<> recordingsFound;
+    Phrase<> recordingsFoundHint;
+    Phrase<> restore;
+    Phrase<> discard;
+    Phrase<> notNow;
+
+    // Practicing
+    Phrase<> practice;
+    Phrase<> waitsForMe;
+    Phrase<> practiceOptions;
+    Phrase<> practiceSpots;
+    Phrase<> practiceHint;
+    Phrase<> ownPartsHint;
+    Phrase<> timeWindow;
+    Phrase<> timeWindowHint;
+    Phrase<> noSpots;
+    Phrase<> spotsHint;
+    Phrase<1> oneMeasure;
+    Phrase<> right;
+    Phrase<> offBeat;
+    Phrase<> mistakes;
+    Phrase<> wentGreat;
+    Phrase<> keepGoing;
+    Phrase<2> notesHit;
+    Phrase<> tooEarly;
+    Phrase<> tooLate;
+    Phrase<> missed;
+    Phrase<> wrong;
+    Phrase<> overview;
+    Phrase<1> nextSpot;
+    Phrase<> practiceSpot;
+    Phrase<> practiceNotKept;
+    Phrase<> practiceDeleted;
+    Phrase<> practiceNotDeleted;
+    Phrase<> deletePractice;
+    Phrase<> deletePracticeHint;
+
     // Editing
     Phrase<> edit;
     Phrase<> undo;

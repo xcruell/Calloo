@@ -20,12 +20,14 @@ struct ClockEntry
     int64_t time{};
     // What the exact position is beyond time, in parts of frameRate.
     int64_t rest{};
-    // How many units pass in frameRate frames. 0 while the music pauses.
+    // How many units pass in frameRate frames. 0 while the music pauses or waits.
     int64_t speed{};
     int64_t frameRate{1};
     // Also true while the metronome counts in and the position waits.
     bool isRunning{};
     int speedPercent{100};
+    // How long the metronome still counts in, in the same unit. Until then, time stays.
+    int64_t countIn{};
 };
 
 struct PlaybackPosition
@@ -35,6 +37,7 @@ struct PlaybackPosition
     int64_t time{};
     bool isRunning{};
     int speedPercent{100};
+    int64_t countIn{};
 };
 
 // The only source for the position in the music.

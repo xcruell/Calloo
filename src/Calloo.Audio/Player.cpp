@@ -65,6 +65,16 @@ void Player::SetOpenEnd(bool isOpen)
     Send(OpenEnd{isOpen});
 }
 
+void Player::SetHalts(std::shared_ptr<const std::vector<int64_t>> times)
+{
+    Send(UseHalts{m_halts.Give(std::move(times))});
+}
+
+void Player::Pass(int64_t halt)
+{
+    Send(PassHalt{halt});
+}
+
 PlaybackPosition Player::At(int64_t counter) const noexcept
 {
     return m_clock.At(m_output.AudibleFrame(counter) - Limiter::Delay);
@@ -89,7 +99,7 @@ bool Player::Moves(const Command& command) noexcept
 {
     return std::holds_alternative<UseScore>(command) || std::holds_alternative<ExchangeWith>(command) ||
            std::holds_alternative<Start>(command) || std::holds_alternative<Stop>(command) ||
-           std::holds_alternative<Jump>(command);
+           std::holds_alternative<Jump>(command) || std::holds_alternative<OpenEnd>(command);
 }
 
 void Player::Send(const Command& command)
@@ -158,6 +168,17 @@ void Player::Follow(const MetronomeOptions& command) noexcept
 void Player::Follow(const OpenEnd& command) noexcept
 {
     m_sequencer.SetOpenEnd(command.isOpen);
+}
+
+void Player::Follow(const UseHalts& command) noexcept
+{
+    m_sequencer.SetHalts(command.times);
+    m_halts.Taken();
+}
+
+void Player::Follow(const PassHalt& command) noexcept
+{
+    m_sequencer.Pass(command.halt);
 }
 
 void Player::PlayLive(const MidiMessage& message) noexcept

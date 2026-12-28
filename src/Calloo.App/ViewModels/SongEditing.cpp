@@ -112,6 +112,11 @@ void SongEditing::DeleteSelection()
     Apply({.removed = Selection()});
 }
 
+void SongEditing::StraightenSelection()
+{
+    Apply(Straighten(Piece().Meter(), Selection(), LineDistance()));
+}
+
 std::optional<uint16_t> SongEditing::TrackOf(Hand hand) const
 {
     const std::vector<Part>& parts = Piece().Parts().All();

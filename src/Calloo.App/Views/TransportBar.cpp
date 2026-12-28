@@ -42,14 +42,15 @@ Flyout CreateFlyout(const PlaybackPanels& panels, UIElement (PlaybackPanels::*cr
 
 } // namespace
 
-TransportBar::TransportBar(PlaybackViewModel& playback, UserSettings& settings, slipway::IconProvider& icons,
-                           slipway::ErrorReporter& errors, PlaybackPanels::ColorOf colorOf)
-    : m_playback{playback}, m_settings{settings}, m_icons{icons}, m_errors{errors},
-      m_panels{playback, settings, icons, errors, std::move(colorOf)}, m_timeline{playback, errors}
+TransportBar::TransportBar(PlaybackViewModel& playback, LivePlaying& live, UserSettings& settings,
+                           slipway::IconProvider& icons, slipway::ErrorReporter& errors,
+                           PlaybackPanels::ColorOf colorOf)
+    : m_playback{playback}, m_live{live}, m_settings{settings}, m_icons{icons}, m_errors{errors},
+      m_panels{playback, live, settings, icons, errors, std::move(colorOf)}, m_timeline{playback, errors}
 {
     m_bar.ColumnSpacing(slipway::ThemeResource<double>(L"TransportSpacing"));
     for (const GridUnitType unit :
-         {GridUnitType::Auto, GridUnitType::Star, GridUnitType::Auto, GridUnitType::Auto})
+         {GridUnitType::Auto, GridUnitType::Auto, GridUnitType::Star, GridUnitType::Auto, GridUnitType::Auto})
     {
         ColumnDefinition column;
         column.Width({1, unit});
@@ -58,6 +59,9 @@ TransportBar::TransportBar(PlaybackViewModel& playback, UserSettings& settings, 
     m_play.Style(slipway::ThemeResource<winrt::Microsoft::UI::Xaml::Style>(L"PlayButtonStyle"));
     m_playIcon = slipway::CreateIcon(m_icons.Get(Icon::Play), L"PlayIconSize");
     m_play.Content(m_playIcon);
+    m_record.Style(slipway::ThemeResource<winrt::Microsoft::UI::Xaml::Style>(L"TransportOptionStyle"));
+    m_recordIcon = slipway::CreateIcon(m_icons.Get(Icon::Record), L"ToolbarIconSize");
+    m_record.Content(m_recordIcon);
     m_time = slipway::CreateText({}, L"TransportTimeStyle");
 
     const Texts& texts = CurrentTexts();
@@ -67,6 +71,8 @@ TransportBar::TransportBar(PlaybackViewModel& playback, UserSettings& settings, 
     options.Spacing(slipway::ThemeResource<double>(L"TransportOptionSpacing"));
     options.Children().Append(m_speed);
     options.Children().Append(
+        CreateOption(texts.playPiano(), Icon::Keyboard, &PlaybackPanels::CreateLive, m_liveMark));
+    options.Children().Append(
         CreateOption(texts.loop(), Icon::Loop, &PlaybackPanels::CreateLoop, m_loopMark));
     options.Children().Append(
         CreateOption(texts.metronome(), Icon::Metronome, &PlaybackPanels::CreateMetronome, m_metronomeMark));
@@ -75,7 +81,7 @@ TransportBar::TransportBar(PlaybackViewModel& playback, UserSettings& settings, 
 
     int column = 0;
     for (const FrameworkElement& element :
-         std::initializer_list<FrameworkElement>{m_play, m_timeline.Element(), m_time, options})
+         std::initializer_list<FrameworkElement>{m_play, m_record, m_timeline.Element(), m_time, options})
     {
         Grid::SetColumn(element, column++);
         m_bar.Children().Append(element);
@@ -117,6 +123,11 @@ const Button& TransportBar::PlayButton() const noexcept
     return m_play;
 }
 
+const Button& TransportBar::RecordButton() const noexcept
+{
+    return m_record;
+}
+
 void TransportBar::ShowSong()
 {
     const OpenSong* song = m_playback.Active();
@@ -135,6 +146,12 @@ void TransportBar::ShowState()
     m_playIcon.Source(m_icons.Get(isPlaying ? Icon::Pause : Icon::Play));
     Automation::AutomationProperties::SetName(m_play,
                                               isPlaying ? CurrentTexts().pause() : CurrentTexts().play());
+    const bool isRecording = m_playback.IsRecording();
+    m_recordIcon.Source(m_icons.Get(isRecording ? Icon::StopRecording : Icon::Record));
+    const winrt::hstring record{isRecording ? CurrentTexts().stopRecording() : CurrentTexts().record()};
+    Automation::AutomationProperties::SetName(m_record, record);
+    ToolTipService::SetToolTip(m_record, winrt::box_value(record));
+    m_liveMark.Opacity(m_live.UsesComputerKeys() ? 1 : 0);
     const MetronomeOptions& metronome = m_settings.Current().metronome;
     m_metronomeMark.Opacity(metronome.isOn || metronome.countsIn ? 1 : 0);
     if (const OpenSong* song = m_playback.Active())

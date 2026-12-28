@@ -18,17 +18,28 @@ struct MeasureRange
     [[nodiscard]] bool operator==(const MeasureRange&) const = default;
 };
 
+// Where a copy of a recording lies. Only the thread that writes it reads and sets the path.
+using BackupPath = std::shared_ptr<std::wstring>;
+
 // A song in a tab, with everything about it that has to be worked out only once.
 struct OpenSong
 {
     static constexpr size_t DensityParts = 240;
 
-    OpenSong(std::wstring filePath, SongRef song, bool comesWithProgram);
+    enum class Origin
+    {
+        File,
+        // Comes with the program, or is new and still empty. Saving it asks for a place.
+        Program,
+        // A recording that no file of the user contains yet.
+        Unsaved,
+    };
+
+    OpenSong(std::wstring filePath, SongRef song, Origin from);
 
     std::wstring path;
     std::wstring name;
-    // Comes with the program.
-    bool isExample{};
+    Origin origin;
     // What its file will contain.
     SongEditor editor;
     // What is heard and seen. Differs from the editor while the user tries a change.
@@ -48,6 +59,8 @@ struct OpenSong
     // Where it was saved since it was opened.
     std::optional<SavedMidi> copy;
     bool isSaving{};
+    // Of recordings that are not saved yet.
+    std::vector<BackupPath> backups;
 
     // Shows another state of the same song. What was set for a part stays with it.
     void Show(const SongRef& song);

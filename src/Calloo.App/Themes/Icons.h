@@ -15,6 +15,9 @@ inline constexpr slipway::IconName Calloo{L"app/calloo"};
 inline constexpr slipway::IconName Song{L"custom/music"};
 inline constexpr slipway::IconName Play{L"custom/play"};
 inline constexpr slipway::IconName Pause{L"custom/pause"};
+inline constexpr slipway::IconName Record{L"custom/record"};
+inline constexpr slipway::IconName StopRecording{L"custom/record-stop"};
+inline constexpr slipway::IconName NewSong{L"fluent-color/add-circle"};
 inline constexpr slipway::IconName ToStart{L"custom/arrow-up"};
 inline constexpr slipway::IconName Back{L"custom/arrow-left"};
 inline constexpr slipway::IconName Forward{L"custom/arrow-right"};
@@ -40,6 +43,9 @@ inline constexpr slipway::IconName Notes{L"fluent-color/options"};
 inline constexpr slipway::IconName Keyboard{L"custom/piano-keys"};
 inline constexpr slipway::IconName Hands{L"fluent-color/people-interwoven"};
 inline constexpr slipway::IconName Simplify{L"fluent-color/data-bar-vertical-ascending"};
+inline constexpr slipway::IconName Practice{L"fluent-color/book-open-lightbulb"};
+inline constexpr slipway::IconName Waits{L"fluent-color/clock-alarm"};
+inline constexpr slipway::IconName Spots{L"fluent-color/flag"};
 inline constexpr slipway::IconName Search{L"custom/search"};
 
 } // namespace Icon

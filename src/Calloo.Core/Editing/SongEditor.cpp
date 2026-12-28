@@ -5,7 +5,10 @@
 namespace calloo
 {
 
-SongEditor::SongEditor(SongRef song) : m_current{std::move(song)} {}
+SongEditor::SongEditor(SongRef song, bool isSaved)
+    : m_current{std::move(song)}, m_saved{isSaved ? std::optional<size_t>{0} : std::nullopt}
+{
+}
 
 const SongRef& SongEditor::Current() const noexcept
 {

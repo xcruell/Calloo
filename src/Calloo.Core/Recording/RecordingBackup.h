@@ -24,8 +24,8 @@ public:
     [[nodiscard]] static slipway::Result<RecordingBackup> Start(const std::filesystem::path& folder,
                                                                 const SongContent& song);
 
-    // Everything beyond what was written before. events only ever grows. Throws if Windows cannot write.
-    void Write(std::span<const TrackEvent> events);
+    // What has come since the last time. Throws if Windows cannot write.
+    void Append(std::span<const TrackEvent> events);
 
     [[nodiscard]] const std::wstring& Path() const noexcept;
 
@@ -34,12 +34,12 @@ private:
 
     std::wstring m_path;
     wil::unique_hfile m_file;
-    size_t m_written{};
+    // Of the last event.
     int64_t m_tick{};
 };
 
-// Those that nobody has saved or removed, from the oldest to the newest one. Only at the start of the program,
-// before it records anything.
+// Those that nobody has saved or removed, from the oldest to the newest one. Only at the start of the
+// program, before it records anything.
 [[nodiscard]] std::vector<std::wstring> LeftRecordings(const std::filesystem::path& folder);
 
 } // namespace calloo

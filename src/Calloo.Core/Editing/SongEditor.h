@@ -12,7 +12,8 @@ namespace calloo
 class SongEditor
 {
 public:
-    explicit SongEditor(SongRef song);
+    // Something that no file contains yet is not saved.
+    explicit SongEditor(SongRef song, bool isSaved = true);
 
     [[nodiscard]] const SongRef& Current() const noexcept;
     // One step, however much it changes. None if everything stays the same.
@@ -32,7 +33,7 @@ private:
     // How many of them are done. The rest can be redone.
     size_t m_done{};
     // At which of them the song is as in its file. None if there is no way back to it.
-    std::optional<size_t> m_saved{0};
+    std::optional<size_t> m_saved;
 };
 
 } // namespace calloo

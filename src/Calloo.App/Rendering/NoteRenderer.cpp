@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "Rendering/NoteRenderer.h"
 
+#include "Editing/NoteActions.h"
+
 namespace calloo
 {
 
@@ -20,19 +22,21 @@ constexpr float NoteRadius = 4;
 constexpr float KeyRadius = 3;
 constexpr float KeyGap = 1;
 constexpr float HitLineHeight = 2;
-constexpr float BlackKeyLength = 0.62f;
 // Shorter notes would hardly be visible.
 constexpr float LeastNoteHeight = 5;
-
-// The keys keep the proportions of a piano, unless the window is too low for that.
-float KeyLength(const KeyLayout& layout, float height) noexcept
-{
-    return std::min(layout.WhiteWidth() * 5.5f, height * 0.28f);
-}
+constexpr float SignRadius = 10;
+constexpr float SignDistance = 8;
+constexpr float SignLineWidth = 2.4f;
 
 } // namespace
 
 NoteRenderer::NoteRenderer(DrawingSurface& surface) : m_surface{surface} {}
+
+float NoteRenderer::KeysTop(const KeyLayout& layout, float height) noexcept
+{
+    // The keys keep the proportions of a piano, unless the window is too low for that.
+    return height - std::min(layout.WhiteWidth() * 5.5f, height * 0.28f);
+}
 
 void NoteRenderer::Draw(const Scene& scene, const StageColors& colors)
 {
@@ -42,7 +46,7 @@ void NoteRenderer::Draw(const Scene& scene, const StageColors& colors)
         m_glows.clear();
     }
     const KeyLayout layout{scene.keys, m_surface.Width()};
-    const float keysTop = m_surface.Height() - KeyLength(layout, m_surface.Height());
+    const float keysTop = KeysTop(layout, m_surface.Height());
     m_sounding.fill(std::nullopt);
     DrawLines(layout, keysTop, colors);
     if (scene.song)
@@ -54,6 +58,7 @@ void NoteRenderer::Draw(const Scene& scene, const StageColors& colors)
         DrawGlow(layout, keysTop);
     }
     DrawKeys(scene, layout, keysTop, colors);
+    DrawSigns(scene, layout, keysTop, colors);
 }
 
 void NoteRenderer::DrawLines(const KeyLayout& layout, float bottom, const StageColors& colors)
@@ -154,8 +159,12 @@ void NoteRenderer::DrawKeys(const Scene& scene, const KeyLayout& layout, float t
 {
     const bool usesFlats =
         scene.song && scene.song->Signatures().UsesFlats(scene.song->Tempo().TickAt(scene.time));
-    const auto colorOf = [this](int key, slipway::ColorValue silent) {
-        return m_sounding[key] ? m_sounding[key]->color : silent;
+    const auto colorOf = [&](int key, slipway::ColorValue silent) {
+        if (m_sounding[key])
+        {
+            return m_sounding[key]->color;
+        }
+        return scene.held[key] ? colors.accent : silent;
     };
     const KeyRange range = layout.Range();
     const float keysTop = top + HitLineHeight;
@@ -170,14 +179,11 @@ void NoteRenderer::DrawKeys(const Scene& scene, const KeyLayout& layout, float t
         const KeyLayout::Place place = layout.Of(key);
         const D2D1_RECT_F area{place.left + KeyGap / 2, keysTop, place.left + place.width - KeyGap / 2,
                                m_surface.Height()};
-        m_surface.Fill(area, KeyRadius, colorOf(key, colors.whiteKey));
-        if (const bool isC = key % 12 == 0; isC || scene.namesKeys)
-        {
-            const std::wstring_view name = NameOf(key, usesFlats, scene.naming);
-            m_surface.Write(isC ? std::format(L"{}{}", name, OctaveOf(key)) : std::wstring{name},
-                            {place.left, keysTop, place.left + place.width, m_surface.Height() - KeyRadius},
-                            m_sounding[key] ? TextOn(m_sounding[key]->color) : colors.keyText);
-        }
+        const slipway::ColorValue color = colorOf(key, colors.whiteKey);
+        m_surface.Fill(area, KeyRadius, color);
+        m_surface.Write(TextOf(scene, key, usesFlats),
+                        {place.left, keysTop, place.left + place.width, m_surface.Height() - KeyRadius},
+                        m_sounding[key] || scene.held[key] ? TextOn(color) : colors.keyText);
     }
     for (int key = range.lowest; key <= range.highest; ++key)
     {
@@ -185,17 +191,68 @@ void NoteRenderer::DrawKeys(const Scene& scene, const KeyLayout& layout, float t
         {
             const KeyLayout::Place place = layout.Of(key);
             const D2D1_RECT_F area{place.left, keysTop, place.left + place.width,
-                                   keysTop + (m_surface.Height() - keysTop) * BlackKeyLength};
+                                   keysTop + (m_surface.Height() - keysTop) * KeyLayout::BlackKeyLength};
             const slipway::ColorValue color = colorOf(key, colors.blackKey);
             m_surface.Fill(area, KeyRadius, color);
-            if (scene.namesKeys)
-            {
-                m_surface.Write(NameOf(key, usesFlats, scene.naming),
-                                {area.left, area.top, area.right, area.bottom - KeyRadius}, TextOn(color));
-            }
+            m_surface.Write(TextOf(scene, key, usesFlats),
+                            {area.left, area.top, area.right, area.bottom - KeyRadius}, TextOn(color));
         }
     }
     m_surface.Fill({0, top, m_surface.Width(), keysTop}, 0, colors.accent);
+}
+
+void NoteRenderer::DrawSigns(const Scene& scene, const KeyLayout& layout, float bottom,
+                             const StageColors& colors)
+{
+    using Line = std::pair<D2D1_POINT_2F, D2D1_POINT_2F>;
+    // Around the center, in parts of the radius. By verdict: a check mark, an arrow up because the note was
+    // still above, one down, a cross, and a dash.
+    static const std::array<std::vector<Line>, 5> Signs{{
+        {{{-0.45f, 0.05f}, {-0.1f, 0.4f}}, {{-0.1f, 0.4f}, {0.5f, -0.35f}}},
+        {{{-0.45f, 0.2f}, {0, -0.3f}}, {{0, -0.3f}, {0.45f, 0.2f}}},
+        {{{-0.45f, -0.2f}, {0, 0.3f}}, {{0, 0.3f}, {0.45f, -0.2f}}},
+        {{{-0.38f, -0.38f}, {0.38f, 0.38f}}, {{-0.38f, 0.38f}, {0.38f, -0.38f}}},
+        {{{-0.45f, 0}, {0.45f, 0}}},
+    }};
+    winrt::com_ptr<ID2D1SolidColorBrush> brush;
+    for (const auto& [feedback, strength] : scene.signs)
+    {
+        if (feedback.key < layout.Range().lowest || feedback.key > layout.Range().highest)
+        {
+            continue;
+        }
+        const KeyLayout::Place place = layout.Of(feedback.key);
+        const D2D1_POINT_2F center{place.left + place.width / 2, bottom - SignDistance - SignRadius};
+        slipway::ColorValue plate = colors.feedback.Of(feedback.verdict);
+        slipway::ColorValue sign = TextOn(plate);
+        plate.alpha = static_cast<uint8_t>(255 * strength);
+        sign.alpha = plate.alpha;
+        m_surface.Fill(
+            {center.x - SignRadius, center.y - SignRadius, center.x + SignRadius, center.y + SignRadius},
+            SignRadius, plate);
+        winrt::check_hresult(m_surface.Context().CreateSolidColorBrush(ToFloat(sign), brush.put()));
+        for (const auto& [from, to] : Signs[static_cast<size_t>(feedback.verdict)])
+        {
+            m_surface.Context().DrawLine({center.x + from.x * SignRadius, center.y + from.y * SignRadius},
+                                         {center.x + to.x * SignRadius, center.y + to.y * SignRadius},
+                                         brush.get(), SignLineWidth);
+        }
+        brush = nullptr;
+    }
+}
+
+std::wstring NoteRenderer::TextOf(const Scene& scene, int key, bool usesFlats)
+{
+    if (scene.keyTexts)
+    {
+        return (*scene.keyTexts)[key];
+    }
+    const std::wstring_view name = NameOf(key, usesFlats, scene.naming);
+    if (key % KeysPerOctave == 0)
+    {
+        return std::format(L"{}{}", name, OctaveOf(key));
+    }
+    return scene.namesKeys ? std::wstring{name} : std::wstring{};
 }
 
 } // namespace calloo

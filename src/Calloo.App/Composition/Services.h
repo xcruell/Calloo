@@ -19,8 +19,11 @@
 #include "Slipway/Themes/IconProvider.h"
 #include "Slipway/Themes/ThemeService.h"
 #include "Slipway/Updates/UpdateViewModel.h"
+#include "ViewModels/LivePlaying.h"
 #include "ViewModels/PlaybackViewModel.h"
+#include "ViewModels/Practicing.h"
 #include "ViewModels/SongEditing.h"
+#include "ViewModels/SongRecording.h"
 #include "ViewModels/SongSaver.h"
 
 namespace calloo
@@ -55,9 +58,12 @@ struct Services
     slipway::UpdateViewModel updates{Identity, slipway::VersionNumber::Parse(Version).value(), updateService,
                                      errors};
     SongSaver saver{notices, errors};
-    // Its audio thread uses the logger and the errors.
-    PlaybackViewModel playback{settings, recentFiles, notices, logger, errors};
+    LivePlaying live{settings, notices, errors};
+    // Its audio thread uses the logger, the errors and what is played live.
+    PlaybackViewModel playback{settings, recentFiles, notices, logger, errors, live.Input()};
     SongEditing editing{playback, notices};
+    SongRecording recording{playback, live, editing, files, notices, errors};
+    Practicing practicing{playback, live, settings, files, notices, errors};
 };
 
 } // namespace calloo

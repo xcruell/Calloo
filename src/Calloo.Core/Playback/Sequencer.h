@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <span>
+#include <vector>
 
 #include "Playback/Metronome.h"
 #include "Playback/PlaybackClock.h"
@@ -58,6 +59,11 @@ public:
     void SetMetronome(const MetronomeOptions& options) noexcept;
     // Goes on after the end of the song, and does not repeat anything. For a recording.
     void SetOpenEnd(bool isOpen) noexcept;
+    // The music stands still at each of these times, before anything sounds there, until it may pass. They
+    // are sorted and live until others are set. Null for none. A recording never waits.
+    void SetHalts(const std::vector<int64_t>* times) noexcept;
+    // Lets the music pass the next one. Does nothing if that is another one.
+    void Pass(int64_t halt) noexcept;
     // The sound has other instruments now. Tells it again what it needs to know.
     void SoundChanged() noexcept;
 
@@ -77,6 +83,9 @@ private:
     void CheckLoop() noexcept;
     // Of the loop or the song. Far away while the end is open.
     [[nodiscard]] int64_t EndOfPart() const noexcept;
+    [[nodiscard]] int64_t NextHalt() const noexcept;
+    // From here on, the music may pass no halt.
+    void ForgetPassed() noexcept;
     // How many units pass in m_frameRate frames, multiplied by 100.
     [[nodiscard]] int64_t Step() const noexcept;
     [[nodiscard]] int64_t FramesUntil(const Place& place, int64_t time, int64_t limit) const noexcept;
@@ -103,6 +112,10 @@ private:
     Loop m_loop;
     bool m_repeats{};
     bool m_hasOpenEnd{};
+    const std::vector<int64_t>* m_halts{};
+    // Those until this time are passed.
+    int64_t m_passed{-1};
+    bool m_isHalted{};
     int m_speed{100};
     int m_frameRate{48000};
     bool m_isRunning{};

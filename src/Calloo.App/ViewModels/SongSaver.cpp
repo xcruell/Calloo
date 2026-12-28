@@ -39,9 +39,9 @@ void SongSaver::Connect(ChoosePath choosePath, std::function<void()> saved)
 
 void SongSaver::SaveCopy(const OpenSongRef& song, std::function<void()> then)
 {
-    if (song->isExample)
+    if (song->origin != OpenSong::Origin::File && !song->copy)
     {
-        // Its folder belongs to the program.
+        // There is no folder of the user yet.
         SaveAs(song, std::move(then));
         return;
     }

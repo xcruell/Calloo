@@ -1,6 +1,7 @@
 #include "DeviceChanges.h"
 
 #include <wil/result.h>
+#include <wil/win32_helpers.h>
 
 namespace calloo
 {
@@ -25,11 +26,12 @@ DeviceChanges::~DeviceChanges()
 DWORD CALLBACK DeviceChanges::Notice(HCMNOTIFICATION, PVOID context, CM_NOTIFY_ACTION action,
                                      PCM_NOTIFY_EVENT_DATA, DWORD) noexcept
 {
-    if (action == CM_NOTIFY_ACTION_DEVICEINTERFACEARRIVAL || action == CM_NOTIFY_ACTION_DEVICEINTERFACEREMOVAL)
+    if (action == CM_NOTIFY_ACTION_DEVICEINTERFACEARRIVAL ||
+        action == CM_NOTIFY_ACTION_DEVICEINTERFACEREMOVAL)
     {
         // Starts anew with each further device.
-        constexpr int64_t QuietTime = 300 * 10'000;
-        FILETIME due = wil::filetime::from_int64(static_cast<ULONGLONG>(-QuietTime));
+        FILETIME due =
+            wil::filetime::from_int64(static_cast<ULONGLONG>(-300 * wil::filetime_duration::one_millisecond));
         SetThreadpoolTimer(static_cast<DeviceChanges*>(context)->m_timer.get(), &due, 0, 0);
     }
     return ERROR_SUCCESS;

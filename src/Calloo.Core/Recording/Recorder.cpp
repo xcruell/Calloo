@@ -56,7 +56,7 @@ void Recorder::Take(const MidiMessage& message, int64_t tick)
         ReleaseKey(key, tick);
         break;
     case MidiStatus::Controller:
-        m_isPedalDown[key] = std::ranges::contains(Pedals, key) && message.second >= PedalDown;
+        m_isPedalDown[key] = std::ranges::find(Pedals, key) != Pedals.end() && message.second >= PedalDown;
         Add(message, tick);
         break;
     default:
@@ -89,7 +89,8 @@ Track Recorder::Finish(int64_t tick)
             Add({MidiStatus::Controller, pedal, 0}, tick);
         }
     }
-    return {.events = std::move(m_events), .endTick = std::max(tick, m_events.back().tick)};
+    const int64_t endTick = std::max(tick, m_events.back().tick);
+    return {.events = std::move(m_events), .endTick = endTick};
 }
 
 void Recorder::Add(const MidiMessage& message, int64_t tick)

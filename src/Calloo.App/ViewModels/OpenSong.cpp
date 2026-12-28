@@ -6,9 +6,10 @@
 namespace calloo
 {
 
-OpenSong::OpenSong(std::wstring filePath, SongRef song, bool comesWithProgram)
-    : path{std::move(filePath)}, name{slipway::NameIn(path)}, isExample{comesWithProgram}, editor{song},
-      score{std::make_shared<const Score>(song)}, keys{KeysOf(*song)}, density{DensityOf(*song, DensityParts)}
+OpenSong::OpenSong(std::wstring filePath, SongRef song, Origin from)
+    : path{std::move(filePath)}, name{slipway::NameIn(path)}, origin{from},
+      editor{song, from != Origin::Unsaved}, score{std::make_shared<const Score>(song)}, keys{KeysOf(*song)},
+      density{DensityOf(*song, DensityParts)}
 {
 }
 

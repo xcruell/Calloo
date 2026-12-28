@@ -138,6 +138,76 @@ public:
         Assert::AreEqual<int64_t>(200, playing.Tick());
     }
 
+    TEST_METHOD(StandsStillUntilItMayPass)
+    {
+        // One tick is 50 frames.
+        Playing playing{MakeSong({{0, 50, 60}, {100, 200, 62}, {300, 400, 64}})};
+        const TempoMap& tempo = playing.score.Piece().Tempo();
+        const std::vector<int64_t> halts{tempo.TimeAt(100), tempo.TimeAt(300)};
+        playing.sequencer.SetHalts(&halts);
+        playing.sequencer.Play();
+        playing.Render(20000);
+        using Struck = RecordedSound::Struck;
+        Assert::IsTrue(std::vector<Struck>{{0, 60}} == playing.sound.struck);
+        Assert::AreEqual<int64_t>(100, playing.Tick());
+        Assert::IsTrue(playing.Now().isRunning);
+        // Only the next one counts.
+        playing.sequencer.Pass(halts[1]);
+        playing.Render(1000);
+        Assert::AreEqual<size_t>(1, playing.sound.struck.size());
+        playing.sequencer.Pass(halts[0]);
+        playing.Render(5000);
+        Assert::IsTrue(Struck{21000, 62} == playing.sound.struck.back());
+        // Struck ahead of its time: the music does not stop at all.
+        playing.sequencer.Pass(halts[1]);
+        playing.Render(10000);
+        Assert::IsTrue(Struck{31000, 64} == playing.sound.struck.back());
+        // Whoever goes back has to play it again.
+        playing.sequencer.JumpTo(tempo.TimeAt(100));
+        playing.sequencer.Play();
+        playing.Render(20000);
+        Assert::AreEqual<int64_t>(100, playing.Tick());
+        playing.sequencer.SetHalts(nullptr);
+        playing.Render(1000);
+        Assert::AreEqual<int64_t>(120, playing.Tick());
+    }
+
+    TEST_METHOD(StandsStillInEveryRoundOfALoop)
+    {
+        Playing playing{MakeSong({{0, 50, 60}, {100, 150, 62}})};
+        const TempoMap& tempo = playing.score.Piece().Tempo();
+        const std::vector<int64_t> halts{0, tempo.TimeAt(100)};
+        playing.sequencer.SetHalts(&halts);
+        playing.sequencer.SetLoop({0, tempo.TimeAt(150)});
+        playing.sequencer.Play();
+        for (int round = 0; round < 3; ++round)
+        {
+            for (const int64_t halt : halts)
+            {
+                playing.Render(10000);
+                Assert::AreEqual(halt, playing.Now().time);
+                playing.sequencer.Pass(halt);
+            }
+        }
+        playing.Render(10000);
+        Assert::AreEqual<size_t>(6, playing.sound.struck.size());
+    }
+
+    TEST_METHOD(TellsHowLongItStillCountsIn)
+    {
+        Playing playing{MakeSong({{0, 100, 60}})};
+        playing.sequencer.SetMetronome({.countsIn = true});
+        playing.sequencer.Play();
+        // A measure of two seconds.
+        playing.Render(24000);
+        const TempoMap& tempo = playing.score.Piece().Tempo();
+        Assert::AreEqual(1.5, tempo.Seconds(playing.Now().countIn), 0.001);
+        Assert::AreEqual<int64_t>(0, playing.Now().time);
+        playing.Render(72000 + 50);
+        Assert::AreEqual<int64_t>(0, playing.Now().countIn);
+        Assert::AreEqual<int64_t>(1, playing.Tick());
+    }
+
     TEST_METHOD(DoesNotDependOnBlocks)
     {
         const SongRef song =
@@ -397,6 +467,30 @@ public:
         Assert::AreEqual<int64_t>(199, tempo.TickAt(playing.clock.At(9999).time));
         Assert::AreEqual<int64_t>(1000, tempo.TickAt(playing.clock.At(10000).time));
         Assert::AreEqual<int64_t>(1010, tempo.TickAt(playing.clock.At(10500).time));
+    }
+
+    TEST_METHOD(GoesOnBeyondTheEndWhileItIsOpen)
+    {
+        Playing playing{MakeSong({{0, 10, 60}, {20, 30, 61}})};
+        const TempoMap& tempo = playing.score.Piece().Tempo();
+        playing.sequencer.SetLoop({.startTime = 0, .endTime = tempo.TimeAt(20)});
+        playing.sequencer.SetMetronome({.isOn = true});
+        playing.sequencer.SetOpenEnd(true);
+        playing.sequencer.Play();
+        Assert::IsTrue(std::vector<int64_t>{0, 24000, 48000, 72000} == playing.Clicks(96000));
+        Assert::AreEqual<size_t>(2, playing.sound.struck.size(), L"The loop rests");
+        Assert::IsTrue(playing.Now().isRunning);
+        Assert::AreEqual<int64_t>(1920, playing.Tick());
+        playing.sequencer.Pause();
+        playing.sequencer.SetOpenEnd(false);
+        playing.Render(100);
+        Assert::AreEqual<int64_t>(30, playing.Tick());
+        // Also without any notes at all.
+        Playing empty{MakeSong({})};
+        empty.sequencer.SetOpenEnd(true);
+        empty.sequencer.Play();
+        empty.Render(24000);
+        Assert::AreEqual<int64_t>(480, empty.Tick());
     }
 
     TEST_METHOD(PlaysEmptyAndMissingSong)

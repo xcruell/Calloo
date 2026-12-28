@@ -26,6 +26,9 @@ inline constexpr int KeysPerOctave = 12;
 [[nodiscard]] NoteChange SetVelocity(const std::vector<Note>& notes, uint8_t velocity);
 [[nodiscard]] NoteChange MoveToTrack(const std::vector<Note>& notes, uint16_t track);
 
+// Moves each note to the nearest line of the grid. Its length stays.
+[[nodiscard]] NoteChange Straighten(const MeterMap& meter, const std::vector<Note>& notes, int64_t distance);
+
 // The nearest line of the grid, whose lines start anew in each measure.
 [[nodiscard]] int64_t NearestLine(const MeterMap& meter, int64_t tick, int64_t distance);
 // The one before, or exactly there.

@@ -2,6 +2,7 @@
 #include "Views/PlaybackPanels.h"
 
 #include "Language/Texts.h"
+#include "Slipway/Controls/SettingsCard.h"
 #include "Slipway/Controls/StyledElements.h"
 #include "Slipway/Controls/SwitchButton.h"
 #include "Slipway/Controls/ValueSlider.h"
@@ -30,9 +31,9 @@ StackPanel CreatePanel()
 
 } // namespace
 
-PlaybackPanels::PlaybackPanels(PlaybackViewModel& playback, UserSettings& settings,
+PlaybackPanels::PlaybackPanels(PlaybackViewModel& playback, LivePlaying& live, UserSettings& settings,
                                slipway::IconProvider& icons, slipway::ErrorReporter& errors, ColorOf colorOf)
-    : m_playback{playback}, m_settings{settings}, m_icons{icons}, m_errors{errors},
+    : m_playback{playback}, m_live{live}, m_settings{settings}, m_icons{icons}, m_errors{errors},
       m_colorOf{std::move(colorOf)}
 {
 }
@@ -147,6 +148,66 @@ UIElement PlaybackPanels::CreateParts() const
     view.MaxHeight(slipway::ThemeResource<double>(L"PartsPanelHeight"));
     view.Content(panel);
     return view;
+}
+
+void PlaybackPanels::AddMidiKeyboards(StackPanel const& panel) const
+{
+    const Texts& texts = CurrentTexts();
+    const MidiInputState& devices = m_live.Devices();
+    panel.Children().Append(slipway::CreateText(texts.midiKeyboard(), L"TopicNameStyle"));
+    if (devices.names.empty())
+    {
+        slipway::AddHint(panel, texts.noMidiKeyboard());
+        return;
+    }
+    if (devices.port == MidiPortState::InUse)
+    {
+        slipway::AddHint(panel, texts.midiInUse(devices.used));
+    }
+    // Only one of them can be on.
+    const auto buttons = std::make_shared<std::vector<winrt::weak_ref<Primitives::ToggleButton>>>();
+    for (const std::wstring& name : devices.names)
+    {
+        const size_t place = buttons->size();
+        const auto button =
+            slipway::CreateSwitchButton(winrt::hstring{name}, name == devices.used, m_errors,
+                                        [&live = m_live, buttons, place, name](bool) {
+                                            for (size_t index = 0; index < buttons->size(); ++index)
+                                            {
+                                                if (const auto other = (*buttons)[index].get())
+                                                {
+                                                    other.IsChecked(index == place);
+                                                }
+                                            }
+                                            live.ChooseDevice(name);
+                                        });
+        buttons->push_back(button);
+        panel.Children().Append(button);
+    }
+}
+
+UIElement PlaybackPanels::CreateLive() const
+{
+    const Texts& texts = CurrentTexts();
+    const StackPanel panel = CreatePanel();
+    AddMidiKeyboards(panel);
+    panel.Children().Append(
+        slipway::CreateSwitchButton(texts.computerKeys(), m_live.UsesComputerKeys(), m_errors,
+                                    [&live = m_live](bool isOn) { live.UseComputerKeys(isOn); }));
+    slipway::AddHint(panel, texts.computerKeysHint());
+    const slipway::ValueSlider octave{
+        {.name = texts.octave(),
+         .unit = L"",
+         .factor = 1,
+         .minimum = OnScreenKeyboard::LowestOctave,
+         .maximum = OnScreenKeyboard::HighestOctave,
+         .step = 1,
+         .read = [&live = m_live] { return live.Keys().Octave(); },
+         .write = [&live = m_live](double value) { live.SetOctave(static_cast<int>(std::lround(value))); },
+         .reset = [&live = m_live] { live.SetOctave(LiveSettings{}.octave); }},
+        m_errors};
+    panel.Children().Append(octave.Element());
+    return panel;
 }
 
 UIElement PlaybackPanels::CreatePart(size_t index) const

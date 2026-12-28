@@ -64,6 +64,14 @@ TrackEvent Channel(int64_t tick, uint8_t kind, uint8_t first, uint8_t second)
 TEST_CLASS(EditingTests)
 {
 public:
+    TEST_METHOD(KnowsThatARecordingIsNotSaved)
+    {
+        SongEditor editor{std::make_shared<const Song>(ContentWith({NoteOf(0, 100, 60)})), false};
+        Assert::IsTrue(editor.HasUnsavedChanges());
+        editor.WasSaved(editor.Current());
+        Assert::IsFalse(editor.HasUnsavedChanges());
+    }
+
     TEST_METHOD(LeavesEverythingElseAlone)
     {
         SongContent content;

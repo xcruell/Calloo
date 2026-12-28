@@ -31,8 +31,17 @@ PlaybackPosition PlaybackClock::At(int64_t frame) const noexcept
         }
     }
     const int64_t passed = std::max<int64_t>(frame - found.frame, 0);
-    return {found.score, found.time + MultiplyDivide(passed, found.speed, found.frameRate, found.rest),
-            found.isRunning, found.speedPercent};
+    PlaybackPosition position{found.score, found.time, found.isRunning, found.speedPercent};
+    if (found.countIn > 0)
+    {
+        position.countIn =
+            std::max<int64_t>(found.countIn - MultiplyDivide(passed, found.speed, found.frameRate), 0);
+    }
+    else
+    {
+        position.time += MultiplyDivide(passed, found.speed, found.frameRate, found.rest);
+    }
+    return position;
 }
 
 } // namespace calloo

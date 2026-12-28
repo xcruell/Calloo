@@ -16,8 +16,9 @@ namespace calloo
 class PlaybackViewModel
 {
 public:
+    // Also plays what comes from live, which outlives this object.
     PlaybackViewModel(UserSettings& settings, slipway::RecentFiles& recentFiles, slipway::Notices& notices,
-                      slipway::Logger& logger, slipway::ErrorReporter& errors);
+                      slipway::Logger& logger, slipway::ErrorReporter& errors, LiveInput& live);
     PlaybackViewModel(const PlaybackViewModel&) = delete;
     PlaybackViewModel& operator=(const PlaybackViewModel&) = delete;
 
@@ -25,6 +26,18 @@ public:
     // when the music starts, stops or jumps.
     void Connect(std::function<void()> songsChanged, std::function<void()> playbackChanged);
     void Disconnect();
+
+    struct Listener
+    {
+        // The music has stopped for any reason, while the same song is still active.
+        std::function<void()> stopped;
+        // The user has gone to another time.
+        std::function<void(int64_t time)> jumped;
+        // Another song or another state of it, or other parts, another loop or speed.
+        std::function<void()> changed;
+    };
+    // For those that live as long as this object.
+    void Listen(Listener listener);
 
     [[nodiscard]] const slipway::TabList<OpenSongRef>& All() const noexcept;
     // Null if no song is open.
@@ -39,12 +52,17 @@ public:
     // One after the other. The last one becomes the active song.
     winrt::fire_and_forget Open(std::vector<std::wstring> paths);
     void OpenExample();
+    // In a new tab.
+    void Show(const OpenSongRef& song);
     void Activate(size_t tab);
     void ActivateNeighbor(int distance);
     void Close(size_t tab);
 
     [[nodiscard]] bool IsPlaying() const noexcept;
     void TogglePlaying();
+    // Like playing, but goes on after the end of the song and repeats nothing. False if there is no device.
+    [[nodiscard]] bool Record();
+    [[nodiscard]] bool IsRecording() const noexcept;
     // In the unit of the TempoMap of the active song.
     void JumpTo(int64_t time);
     void JumpBySeconds(double seconds);
@@ -54,11 +72,16 @@ public:
     void ChangeSpeed(int difference);
     // Also turns it on.
     void SetLoop(const MeasureRange& range);
+    // The times of the loop, if there is one.
+    [[nodiscard]] Loop CurrentLoop() const;
     // Without a range, the measure that plays.
     void ToggleLoop();
     void StartLoopHere();
     void EndLoopHere();
     void SetSwitches(const PartSwitches& switches);
+    // The user plays these parts, so they are silent. halts as in Sequencer, or null.
+    void Practice(const PartSet& own, std::shared_ptr<const std::vector<int64_t>> halts);
+    void Pass(int64_t halt);
 
     // The options of the loop or the metronome have changed in the settings.
     void ApplySettings();
@@ -68,6 +91,11 @@ public:
 
     // The time to show at this moment of QueryPerformanceCounter. Also notices when the song is over.
     [[nodiscard]] int64_t TimeAt(int64_t counter);
+    // What was heard at this moment, also if it is a little while ago. Empty if that is not known, or was
+    // before the last jump.
+    [[nodiscard]] std::optional<PlaybackPosition> HeardAt(int64_t counter) const;
+    // By how much the sound comes later than the computer thinks, in the unit of the counter.
+    [[nodiscard]] int64_t SoundDelay() const noexcept;
     // Whether another time will follow.
     [[nodiscard]] bool IsMoving(int64_t counter) const noexcept;
 
@@ -81,7 +109,13 @@ private:
     void LeaveActive();
     [[nodiscard]] int64_t CurrentMeasure();
     void SendLoop();
+    void SendMuted();
+    void TellChanged();
+    // Tells the user why not.
+    [[nodiscard]] bool CanPlay();
     void Stop();
+    // After the music has stopped.
+    void HasStopped();
     void OutputChanged(const OutputChange& change);
 
     UserSettings& m_settings;
@@ -96,6 +130,10 @@ private:
     std::vector<std::wstring> m_waitingNotices;
     slipway::TabList<OpenSongRef> m_songs;
     bool m_isPlaying{};
+    bool m_isRecording{};
+    std::vector<Listener> m_listeners;
+    // Belong to the active song.
+    PartSet m_ownParts;
     // Shown until the audio thread has caught up.
     int64_t m_wantedTime{};
     OutputState m_output{OutputState::Starting};

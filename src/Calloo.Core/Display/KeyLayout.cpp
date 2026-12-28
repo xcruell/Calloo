@@ -66,4 +66,26 @@ KeyLayout::Place KeyLayout::Of(int key) const noexcept
     return {line - width / 2 + Offset(key) * m_whiteWidth, width};
 }
 
+std::optional<int> KeyLayout::KeyAt(float x, float depth) const noexcept
+{
+    if (depth < 0 || depth > 1)
+    {
+        return std::nullopt;
+    }
+    // Black keys lie on top of the white ones.
+    for (const bool isBlack : {true, false})
+    {
+        for (int key = m_range.lowest; key <= m_range.highest; ++key)
+        {
+            const Place place = Of(key);
+            if (IsBlackKey(key) == isBlack && x >= place.left && x < place.left + place.width &&
+                (!isBlack || depth <= BlackKeyLength))
+            {
+                return key;
+            }
+        }
+    }
+    return std::nullopt;
+}
+
 } // namespace calloo

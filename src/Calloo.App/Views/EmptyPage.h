@@ -6,10 +6,17 @@
 namespace calloo
 {
 
+struct EmptyPageActions
+{
+    std::function<void()> open;
+    std::function<void()> openExample;
+    std::function<void()> createNew;
+    std::function<void(const std::wstring& path)> openRecent;
+};
+
 // What the window shows while no song is open.
-[[nodiscard]] winrt::Microsoft::UI::Xaml::FrameworkElement CreateEmptyPage(std::function<void()> open,
-                                                                           std::function<void()> openExample,
-                                                                           slipway::IconProvider& icons,
-                                                                           slipway::ErrorReporter& errors);
+[[nodiscard]] winrt::Microsoft::UI::Xaml::FrameworkElement CreateEmptyPage(
+    const EmptyPageActions& actions, const std::vector<std::wstring>& recentFiles,
+    slipway::IconProvider& icons, slipway::ErrorReporter& errors);
 
 } // namespace calloo

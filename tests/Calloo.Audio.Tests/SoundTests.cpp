@@ -95,6 +95,21 @@ public:
         Assert::IsTrue(Loudness(sound, 0.1) < Silence);
     }
 
+    TEST_METHOD(KeepsLiveNotesWhenTheSongStops)
+    {
+        Piano piano;
+        Synthesizer& sound = piano.sound;
+        sound.SendLive({MidiStatus::NoteOn, 48, 100});
+        (void)Loudness(sound, 0.2);
+        sound.ReleaseAll();
+        sound.ResetChannels();
+        (void)Loudness(sound, 1);
+        Assert::IsTrue(Loudness(sound, 0.2) > 0.005f, L"The user still holds the key");
+        sound.SendLive({MidiStatus::NoteOff, 48, 0});
+        (void)Loudness(sound, 2);
+        Assert::IsTrue(Loudness(sound, 0.1) < Silence);
+    }
+
     TEST_METHOD(ReleasesKeysAndPedals)
     {
         Piano piano;

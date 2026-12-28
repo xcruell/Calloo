@@ -90,6 +90,15 @@ NoteChange MoveToTrack(const std::vector<Note>& notes, uint16_t track)
     return ChangeEach(notes, [track](Note& note) { note.track = track; });
 }
 
+NoteChange Straighten(const MeterMap& meter, const std::vector<Note>& notes, int64_t distance)
+{
+    return ChangeEach(notes, [&meter, distance](Note& note) {
+        const int64_t way = NearestLine(meter, note.startTick, distance) - note.startTick;
+        note.startTick += way;
+        note.endTick += way;
+    });
+}
+
 int64_t LineBefore(const MeterMap& meter, int64_t tick, int64_t distance)
 {
     const int64_t start = meter.StartOf(meter.MeasureAt(tick));

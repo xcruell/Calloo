@@ -36,6 +36,8 @@ public:
     // By lines of the grid.
     void MoveSelection(int lines);
     void DeleteSelection();
+    // Onto the lines of the grid.
+    void StraightenSelection();
     // The track where a hand plays, if the song has one.
     [[nodiscard]] std::optional<uint16_t> TrackOf(Hand hand) const;
 

@@ -102,7 +102,10 @@ void MainWindow::AddCommands()
             }
         }));
     AddPracticeCommands();
+    AddRecordingCommands();
     AddEditCommands();
+    m_transport->RecordButton().Click(m_services.errors.Handler(
+        get_weak(), L"Record", [](MainWindow& self, auto&&, auto&&) { self.ToggleRecording(); }));
     m_transport->PlayButton().Click(
         m_services.errors.Handler(get_weak(), L"Play", [](MainWindow& self, auto&&, auto&&) {
             self.m_services.playback.TogglePlaying();
@@ -143,6 +146,44 @@ void MainWindow::AddPracticeCommands()
     AddCommand(
         L"metronome", texts.metronome(), Icon::Metronome, slipway::Shortcut{VirtualKey::M, None},
         [](MainWindow& self) { self.m_services.playback.ToggleMetronome(); }, hasSong);
+    AddCommand(
+        L"practice", texts.practice(), Icon::Practice,
+        slipway::Shortcut{VirtualKey::U, Windows::System::VirtualKeyModifiers::Control},
+        [](MainWindow& self) {
+            self.ShowArea(self.m_services.practicing.IsOpen() ? calloo::Area::Play : calloo::Area::Practice);
+        },
+        hasSong);
+    AddCommand(
+        L"waitsForMe", texts.waitsForMe(), Icon::Waits, slipway::Shortcut{VirtualKey::W, None},
+        [](MainWindow& self) { self.m_practiceBar->ToggleWaiting(); },
+        [&practicing = m_services.practicing, hasSong] { return practicing.IsOpen() && hasSong(); });
+}
+
+void MainWindow::AddRecordingCommands()
+{
+    using Windows::System::VirtualKey;
+    using Windows::System::VirtualKeyModifiers;
+    constexpr auto None = VirtualKeyModifiers::None;
+    const calloo::Texts& texts = calloo::CurrentTexts();
+    AddCommand(L"newSong", texts.newSong(), Icon::NewSong,
+               slipway::Shortcut{VirtualKey::N, VirtualKeyModifiers::Control},
+               [](MainWindow& self) { self.CreateNewSong(); });
+    AddCommand(L"record", texts.record(), Icon::Record, slipway::Shortcut{VirtualKey::R, None},
+               [](MainWindow& self) { self.ToggleRecording(); });
+    AddCommand(L"computerKeys", texts.computerKeys(), Icon::Keyboard, slipway::Shortcut{VirtualKey::F9, None},
+               [](MainWindow& self) {
+                   self.m_services.live.UseComputerKeys(!self.m_services.live.UsesComputerKeys());
+               });
+    const auto usesKeys = [&live = m_services.live] { return live.UsesComputerKeys(); };
+    AddCommand(
+        L"keysOctaveUp", texts.keysOctaveUp(), Icon::Keyboard, slipway::Shortcut{VirtualKey::PageUp, None},
+        [](MainWindow& self) { self.m_services.live.SetOctave(self.m_services.live.Keys().Octave() + 1); },
+        usesKeys);
+    AddCommand(
+        L"keysOctaveDown", texts.keysOctaveDown(), Icon::Keyboard,
+        slipway::Shortcut{VirtualKey::PageDown, None},
+        [](MainWindow& self) { self.m_services.live.SetOctave(self.m_services.live.Keys().Octave() - 1); },
+        usesKeys);
 }
 
 void MainWindow::AddEditCommands()
@@ -156,8 +197,7 @@ void MainWindow::AddEditCommands()
     AddCommand(
         L"edit", texts.edit(), Icon::Edit, slipway::Shortcut{VirtualKey::E, Control},
         [](MainWindow& self) {
-            self.m_services.editing.Toggle();
-            self.Update();
+            self.ShowArea(self.m_services.editing.IsOpen() ? calloo::Area::Play : calloo::Area::Edit);
         },
         [&playback = m_services.playback] { return playback.Active() != nullptr; });
     const auto canUndo = [&editing] { return editing.IsOpen() && editing.CanUndo(); };
@@ -219,10 +259,10 @@ void MainWindow::AddToMenu(slipway::CommandMenu& menu, std::initializer_list<con
 void MainWindow::ShowMenu()
 {
     slipway::CommandMenu menu{m_services.icons, m_services.errors};
-    AddToMenu(menu, {L"open"});
+    AddToMenu(menu, {L"newSong", L"open"});
     AddRecentFiles(menu);
-    AddToMenu(menu, {L"example", L"", L"edit", L"saveCopy", L"saveAs", L"closeTab", L"", L"play", L"toStart",
-                     L"fullScreen", L"", L"commandSearch", L"settings"});
+    AddToMenu(menu, {L"example", L"", L"practice", L"edit", L"saveCopy", L"saveAs", L"closeTab", L"", L"play",
+                     L"toStart", L"record", L"fullScreen", L"", L"commandSearch", L"settings"});
     menu.Show(MenuButton(), std::nullopt);
 }
 

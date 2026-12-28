@@ -10,6 +10,7 @@
 #include "Slipway/Settings/ShortcutsCard.h"
 #include "Slipway/Settings/Slipway.AppearanceView.xaml.h"
 #include "Themes/Icons.h"
+#include "Views/PracticeBar.h"
 
 namespace calloo
 {
@@ -81,6 +82,7 @@ void SettingsPage::ShowPlayback()
     AddStageCard();
     AddNoteNamesCard();
     AddSoundCard();
+    AddPracticeCard();
 }
 
 std::function<void(bool)> SettingsPage::Switching(bool StageSettings::* value)
@@ -178,6 +180,18 @@ void SettingsPage::AddSoundCard()
     slipway::AddHint(card, texts.soundDelayHint());
 }
 
+void SettingsPage::AddPracticeCard()
+{
+    const Texts& texts = CurrentTexts();
+    const auto card =
+        slipway::AddCard(m_page->Page(), m_services.sections, texts.practice(), L"settings.practice");
+    card.Children().Append(CreateWindowSlider(m_services.settings, m_services.practicing, m_services.errors));
+    slipway::AddHint(card, texts.timeWindowHint());
+    slipway::AddHint(card, texts.deletePracticeHint());
+    slipway::AddButton(card, texts.deletePractice(), m_services.errors,
+                       [&practicing = m_services.practicing] { practicing.DeleteAll(); });
+}
+
 void SettingsPage::ShowAbout()
 {
     slipway::AddAboutCard(
@@ -189,6 +203,7 @@ void SettingsPage::ShowAbout()
          .credits = CurrentTexts().credits(),
          .openLicenses = [] { OpenWithWindows((slipway::ProgramDirectory() / L"licenses").wstring()); }},
         m_services.icons, m_services.errors);
+    slipway::AddOtherProgramsCard(*m_page, m_services.sections, Identity, m_services.errors);
     slipway::AddUpdateCard(*m_page, m_services.sections, m_services.updates, m_services.errors,
                            m_actions.closeWindow);
 }

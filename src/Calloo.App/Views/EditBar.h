@@ -27,6 +27,8 @@ public:
     [[nodiscard]] winrt::Microsoft::UI::Xaml::FrameworkElement Element() const;
     [[nodiscard]] const winrt::Microsoft::UI::Xaml::Controls::Button& UndoButton() const noexcept;
     [[nodiscard]] const winrt::Microsoft::UI::Xaml::Controls::Button& RedoButton() const noexcept;
+    // The user has struck a key.
+    void Played(uint8_t key);
     // The selection or the song is another one.
     void Update();
 
@@ -68,6 +70,10 @@ private:
     std::vector<std::pair<ToggleButton, Hand>> m_brushes;
     winrt::Microsoft::UI::Xaml::Controls::TextBlock m_selection{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::Flyout m_openPanel{nullptr};
+    // The lowest and the highest key that were struck since the panel waits for them.
+    std::optional<KeyRange> m_struckKeys;
+    bool m_isDetecting{};
+    std::optional<KeyRange> m_detectedKeys;
     // The last choices, for the next time.
     int m_keyCount{61};
     int m_strength{2};

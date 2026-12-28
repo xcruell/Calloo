@@ -60,13 +60,14 @@ void AddLine(std::wstring& text, const std::wstring& line)
 
 PlaybackViewModel::PlaybackViewModel(UserSettings& settings, slipway::RecentFiles& recentFiles,
                                      slipway::Notices& notices, slipway::Logger& logger,
-                                     slipway::ErrorReporter& errors)
+                                     slipway::ErrorReporter& errors, LiveInput& live)
     : m_settings{settings}, m_recentFiles{recentFiles}, m_notices{notices}, m_logger{logger},
       m_errors{errors},
       m_dispatcher{winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread()}
 {
     Disconnect();
     m_player.emplace(
+        live,
         [this](const OutputChange& change) {
             slipway::PostToUiThread(m_dispatcher, [this, change] {
                 m_errors.Guard(ErrorContext, [&] { OutputChanged(change); });
@@ -78,8 +79,7 @@ PlaybackViewModel::PlaybackViewModel(UserSettings& settings, slipway::RecentFile
             slipway::PostToUiThread(m_dispatcher, [this] {
                 m_errors.Guard(ErrorContext, [&] {
                     m_player.reset();
-                    m_isPlaying = false;
-                    m_playbackChanged();
+                    HasStopped();
                 });
             });
         });
@@ -117,6 +117,11 @@ void PlaybackViewModel::Disconnect()
 {
     m_songsChanged = [] {};
     m_playbackChanged = [] {};
+}
+
+void PlaybackViewModel::Listen(Listener listener)
+{
+    m_listeners.push_back(std::move(listener));
 }
 
 const slipway::TabList<OpenSongRef>& PlaybackViewModel::All() const noexcept
@@ -188,16 +193,22 @@ bool PlaybackViewModel::ActivateIfOpen(const std::wstring& path)
 std::wstring PlaybackViewModel::Add(const std::wstring& path, LoadedSong loaded)
 {
     const bool isExample = path == ShippedExample();
-    const auto song = std::make_shared<OpenSong>(path, loaded.song, isExample);
-    LeaveActive();
-    m_songs.Add(song);
-    m_songs.Activate(song);
-    ShowActive();
+    const auto song = std::make_shared<OpenSong>(
+        path, loaded.song, isExample ? OpenSong::Origin::Program : OpenSong::Origin::File);
+    Show(song);
     if (!isExample)
     {
         m_recentFiles.Add(path);
     }
     return NoticeOf(*song, loaded.repairs);
+}
+
+void PlaybackViewModel::Show(const OpenSongRef& song)
+{
+    LeaveActive();
+    m_songs.Add(song);
+    m_songs.Activate(song);
+    ShowActive();
 }
 
 std::wstring PlaybackViewModel::NoticeOf(const OpenSong& song, const MidiRepairs& repairs) const
@@ -282,10 +293,12 @@ void PlaybackViewModel::ShowActive()
         if (song)
         {
             m_player->SetSpeed(song->speed);
-            m_player->SetMuted(song->switches.Muted());
+            m_ownParts.reset();
+            SendMuted();
             SendLoop();
         }
     }
+    TellChanged();
     m_songsChanged();
     m_playbackChanged();
 }
@@ -298,8 +311,11 @@ void PlaybackViewModel::ShowState(const SongRef& song)
     if (m_player)
     {
         m_player->ExchangeScore(active.score);
-        m_player->SetMuted(active.switches.Muted());
+        // Until the listeners know the parts of the new state.
+        m_ownParts.reset();
+        SendMuted();
     }
+    TellChanged();
     m_songsChanged();
 }
 
@@ -319,12 +335,8 @@ void PlaybackViewModel::TogglePlaying()
         Stop();
         return;
     }
-    if (m_output == OutputState::NoDevice || m_output == OutputState::InUse)
+    if (!CanPlay())
     {
-        m_notices.Show(m_output == OutputState::NoDevice ? CurrentTexts().noDevice()
-                                                         : CurrentTexts().deviceInUse());
-        // Any order makes the output look for a device again.
-        m_player->Pause();
         return;
     }
     m_wantedTime = TimeAt(CurrentCounter());
@@ -334,6 +346,53 @@ void PlaybackViewModel::TogglePlaying()
     }
     m_player->Play();
     m_isPlaying = true;
+    m_playbackChanged();
+}
+
+bool PlaybackViewModel::CanPlay()
+{
+    if (m_output != OutputState::NoDevice && m_output != OutputState::InUse)
+    {
+        return true;
+    }
+    m_notices.Show(m_output == OutputState::NoDevice ? CurrentTexts().noDevice()
+                                                     : CurrentTexts().deviceInUse());
+    // Any order makes the output look for a device again.
+    m_player->Pause();
+    return false;
+}
+
+bool PlaybackViewModel::Record()
+{
+    if (!Active() || !m_player || !CanPlay())
+    {
+        return false;
+    }
+    Stop();
+    m_player->SetOpenEnd(true);
+    m_player->Play();
+    m_isRecording = true;
+    m_isPlaying = true;
+    m_playbackChanged();
+    return true;
+}
+
+bool PlaybackViewModel::IsRecording() const noexcept
+{
+    return m_isRecording;
+}
+
+void PlaybackViewModel::HasStopped()
+{
+    m_isPlaying = false;
+    if (std::exchange(m_isRecording, false) && m_player)
+    {
+        m_player->SetOpenEnd(false);
+    }
+    for (const Listener& listener : m_listeners)
+    {
+        listener.stopped();
+    }
     m_playbackChanged();
 }
 
@@ -348,8 +407,7 @@ void PlaybackViewModel::Stop()
     if (m_isPlaying)
     {
         m_player->Pause();
-        m_isPlaying = false;
-        m_playbackChanged();
+        HasStopped();
     }
 }
 
@@ -357,8 +415,17 @@ void PlaybackViewModel::JumpTo(int64_t time)
 {
     if (Active() && m_player)
     {
+        if (m_isRecording)
+        {
+            // A recording has no gaps.
+            Stop();
+        }
         m_wantedTime = std::clamp<int64_t>(time, 0, Active()->score->EndTime());
         m_player->JumpTo(m_wantedTime);
+        for (const Listener& listener : m_listeners)
+        {
+            listener.jumped(m_wantedTime);
+        }
         m_playbackChanged();
     }
 }
@@ -444,13 +511,17 @@ void PlaybackViewModel::EndLoopHere()
 
 void PlaybackViewModel::SendLoop()
 {
-    const OpenSong* song = Active();
-    if (!song || !m_player)
+    if (Active() && m_player)
     {
-        return;
+        m_player->SetLoop(CurrentLoop());
     }
+}
+
+Loop PlaybackViewModel::CurrentLoop() const
+{
+    const OpenSong* song = Active();
     Loop loop;
-    if (song->isLooping && song->loop)
+    if (song && song->isLooping && song->loop)
     {
         const Song& piece = song->score->Piece();
         const LoopSettings& settings = m_settings.Current().loop;
@@ -460,7 +531,7 @@ void PlaybackViewModel::SendLoop()
         loop.speedStep = settings.getsFaster ? settings.speedStep : 0;
         loop.targetSpeed = settings.targetSpeed;
     }
-    m_player->SetLoop(loop);
+    return loop;
 }
 
 void PlaybackViewModel::SetSwitches(const PartSwitches& switches)
@@ -468,8 +539,40 @@ void PlaybackViewModel::SetSwitches(const PartSwitches& switches)
     if (Active() && m_player)
     {
         m_songs.Active()->switches = switches;
-        m_player->SetMuted(switches.Muted());
+        SendMuted();
+        TellChanged();
         m_playbackChanged();
+    }
+}
+
+void PlaybackViewModel::SendMuted()
+{
+    m_player->SetMuted(Active()->switches.Muted() | m_ownParts);
+}
+
+void PlaybackViewModel::TellChanged()
+{
+    for (const Listener& listener : m_listeners)
+    {
+        listener.changed();
+    }
+}
+
+void PlaybackViewModel::Practice(const PartSet& own, std::shared_ptr<const std::vector<int64_t>> halts)
+{
+    if (m_player && Active())
+    {
+        m_ownParts = own;
+        SendMuted();
+        m_player->SetHalts(std::move(halts));
+    }
+}
+
+void PlaybackViewModel::Pass(int64_t halt)
+{
+    if (m_player)
+    {
+        m_player->Pass(halt);
     }
 }
 
@@ -547,10 +650,29 @@ int64_t PlaybackViewModel::TimeAt(int64_t counter)
     }
     if (m_isPlaying && !position.isRunning)
     {
-        m_isPlaying = false;
-        m_playbackChanged();
+        HasStopped();
     }
     return m_wantedTime;
+}
+
+std::optional<PlaybackPosition> PlaybackViewModel::HeardAt(int64_t counter) const
+{
+    const int64_t heard = counter - SoundDelay();
+    if (m_player && Active() && m_player->IsUpToDate(heard))
+    {
+        const PlaybackPosition position = m_player->At(heard);
+        if (position.score == Active()->score.get())
+        {
+            return position;
+        }
+    }
+    return std::nullopt;
+}
+
+int64_t PlaybackViewModel::SoundDelay() const noexcept
+{
+    return static_cast<int64_t>(m_settings.Current().stage.soundDelay / 1000 *
+                                static_cast<double>(CounterFrequency()));
 }
 
 bool PlaybackViewModel::IsMoving(int64_t counter) const noexcept
@@ -562,7 +684,7 @@ void PlaybackViewModel::OutputChanged(const OutputChange& change)
 {
     m_logger.Write(slipway::LogLevel::Info, L"Sound",
                    change.state == OutputState::Ready ? change.description : L"No device can be used");
-    const bool wasPlaying = std::exchange(m_isPlaying, false);
+    const bool wasPlaying = m_isPlaying;
     m_output = change.state;
     if (change.state == OutputState::Ready)
     {
@@ -576,6 +698,11 @@ void PlaybackViewModel::OutputChanged(const OutputChange& change)
     {
         m_notices.Show(change.state == OutputState::InUse ? CurrentTexts().deviceInUse()
                                                           : CurrentTexts().noDevice());
+    }
+    if (wasPlaying)
+    {
+        HasStopped();
+        return;
     }
     m_playbackChanged();
 }

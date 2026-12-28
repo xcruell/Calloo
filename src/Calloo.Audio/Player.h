@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <memory>
 #include <variant>
+#include <vector>
 
 #include "AudioOutput.h"
 #include "HandedOver.h"
@@ -22,8 +23,8 @@ namespace calloo
 class Player : private AudioRenderer
 {
 public:
-    // Also plays what comes from live, which outlives the player. Silent until it gets a sound. The functions as
-    // in AudioOutput.
+    // Also plays what comes from live, which outlives the player. Silent until it gets a sound. The functions
+    // as in AudioOutput.
     Player(LiveInput& live, AudioOutput::OnChange onChange, AudioOutput::OnError onError);
 
     // Also while something plays.
@@ -42,6 +43,9 @@ public:
     void SetMetronome(const MetronomeOptions& options);
     // As in Sequencer.
     void SetOpenEnd(bool isOpen);
+    // As in Sequencer. Null for none.
+    void SetHalts(std::shared_ptr<const std::vector<int64_t>> times);
+    void Pass(int64_t halt);
 
     // What is heard at this time of QueryPerformanceCounter.
     [[nodiscard]] PlaybackPosition At(int64_t counter) const noexcept;
@@ -83,12 +87,20 @@ private:
     {
         bool isOpen;
     };
+    struct UseHalts
+    {
+        const std::vector<int64_t>* times;
+    };
+    struct PassHalt
+    {
+        int64_t halt;
+    };
     struct Mute
     {
         PartSet parts;
     };
     using Command = std::variant<UseSound, UseScore, ExchangeWith, Start, Stop, Jump, UseSpeed, Loop, Mute,
-                                 MetronomeOptions, OpenEnd>;
+                                 MetronomeOptions, OpenEnd, UseHalts, PassHalt>;
 
     // How many commands were carried out, and at which frame the last one was.
     struct Followed
@@ -118,6 +130,8 @@ private:
     void Follow(const Mute& command) noexcept;
     void Follow(const MetronomeOptions& command) noexcept;
     void Follow(const OpenEnd& command) noexcept;
+    void Follow(const UseHalts& command) noexcept;
+    void Follow(const PassHalt& command) noexcept;
     void PlayLive(const MidiMessage& message) noexcept;
 
     // AudioRenderer
@@ -136,6 +150,7 @@ private:
     CommandQueue<Command, 256> m_commands;
     HandedOver<const Score> m_scores;
     HandedOver<SoundFont> m_fonts;
+    HandedOver<const std::vector<int64_t>> m_halts;
     int64_t m_sentCommands{};
     int64_t m_sentMoves{};
     Progress m_progress{};

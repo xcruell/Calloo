@@ -101,6 +101,36 @@ slipway::JsonObject WriteMetronome(const MetronomeOptions& metronome)
     return object;
 }
 
+void ReadLive(IJsonObject* object, LiveSettings& live)
+{
+    live.midiKeyboard = slipway::ReadText(object, L"midiKeyboard");
+    ReadNumberInto(object, L"octave", OnScreenKeyboard::LowestOctave, OnScreenKeyboard::HighestOctave,
+                   live.octave);
+}
+
+slipway::JsonObject WriteLive(const LiveSettings& live)
+{
+    const slipway::JsonObject object = slipway::CreateJsonObject();
+    slipway::WriteText(object.get(), L"midiKeyboard", live.midiKeyboard);
+    slipway::WriteNumber(object.get(), L"octave", live.octave);
+    return object;
+}
+
+void ReadPractice(IJsonObject* object, PracticeOptions& practice)
+{
+    ReadFlagInto(object, L"waits", practice.waits);
+    ReadNumberInto(object, L"window", PracticeOptions::NarrowestWindow, PracticeOptions::WidestWindow,
+                   practice.window);
+}
+
+slipway::JsonObject WritePractice(const PracticeOptions& practice)
+{
+    const slipway::JsonObject object = slipway::CreateJsonObject();
+    slipway::WriteFlag(object.get(), L"waits", practice.waits);
+    slipway::WriteNumber(object.get(), L"window", practice.window);
+    return object;
+}
+
 slipway::JsonObject CreateEntries(const Settings& settings)
 {
     const slipway::JsonObject object = slipway::CreateJsonObject();
@@ -108,6 +138,8 @@ slipway::JsonObject CreateEntries(const Settings& settings)
     slipway::WriteChild(object.get(), L"stage", WriteStage(settings.stage));
     slipway::WriteChild(object.get(), L"loop", WriteLoop(settings.loop));
     slipway::WriteChild(object.get(), L"metronome", WriteMetronome(settings.metronome));
+    slipway::WriteChild(object.get(), L"live", WriteLive(settings.live));
+    slipway::WriteChild(object.get(), L"practice", WritePractice(settings.practice));
     slipway::WriteText(object.get(), L"soundFont", settings.soundFont);
     return object;
 }
@@ -144,6 +176,8 @@ slipway::Result<Settings> SettingsStore::Load() const
         ReadPart(entries, L"stage", ReadStage, settings.stage);
         ReadPart(entries, L"loop", ReadLoop, settings.loop);
         ReadPart(entries, L"metronome", ReadMetronome, settings.metronome);
+        ReadPart(entries, L"live", ReadLive, settings.live);
+        ReadPart(entries, L"practice", ReadPractice, settings.practice);
         settings.soundFont = slipway::ReadText(entries, L"soundFont");
     }
     return settings;

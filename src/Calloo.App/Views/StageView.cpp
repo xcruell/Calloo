@@ -47,6 +47,7 @@ StageColors ReadContrastColors()
     const bool isDark =
         slipway::Contrast(background, {255, 255, 255, 255}) > slipway::Contrast(background, {255, 0, 0, 0});
     return {.notes = NotePalette{highlight, isDark},
+            .feedback = FeedbackColors{highlight},
             .whiteKey = isDark ? text : background,
             .blackKey = isDark ? background : text,
             .keyText = isDark ? background : text,
@@ -67,6 +68,7 @@ StageColors ReadColors(const slipway::ThemeService& themes, bool isDark)
     const slipway::ColorValue light = isDark ? text : slipway::Blend(colors.surface, colors.windowBackground);
     const slipway::ColorValue dark = isDark ? colors.windowBackground : text;
     return {.notes = NotePalette{colors.accent, isDark},
+            .feedback = FeedbackColors{isDark},
             .whiteKey = light,
             .blackKey = dark,
             .keyText = dark,
@@ -77,11 +79,11 @@ StageColors ReadColors(const slipway::ThemeService& themes, bool isDark)
 
 } // namespace
 
-StageView::StageView(PlaybackViewModel& playback, const UserSettings& settings,
-                     const slipway::ThemeService& themes, std::function<void(int64_t)> timeShown,
-                     slipway::ErrorReporter& errors)
-    : m_playback{playback}, m_settings{settings}, m_themes{themes}, m_timeShown{std::move(timeShown)},
-      m_errors{errors}, m_surface{[this](IDXGISwapChain1* pictures) {
+StageView::StageView(PlaybackViewModel& playback, LivePlaying& live, Practicing& practicing,
+                     const UserSettings& settings, const slipway::ThemeService& themes,
+                     std::function<void(int64_t)> timeShown, slipway::ErrorReporter& errors)
+    : m_playback{playback}, m_live{live}, m_practicing{practicing}, m_settings{settings}, m_themes{themes},
+      m_timeShown{std::move(timeShown)}, m_errors{errors}, m_surface{[this](IDXGISwapChain1* pictures) {
           winrt::check_hresult(m_panel.as<ISwapChainPanelNative>()->SetSwapChain(pictures));
       }}
 {
@@ -102,6 +104,75 @@ StageView::StageView(PlaybackViewModel& playback, const UserSettings& settings,
             args.Handled(true);
         });
     });
+    ConnectKeys();
+}
+
+void StageView::ConnectKeys()
+{
+    using Input::PointerRoutedEventArgs;
+    m_panel.PointerPressed([this](auto&&, PointerRoutedEventArgs const& args) {
+        m_errors.Guard(ErrorContext, [&] {
+            const auto point = args.GetCurrentPoint(m_panel);
+            if (!m_instead && point.Properties().IsLeftButtonPressed() &&
+                m_panel.CapturePointer(args.Pointer()))
+            {
+                TouchKeys(point);
+                args.Handled(true);
+            }
+        });
+    });
+    m_panel.PointerMoved([this](auto&&, PointerRoutedEventArgs const& args) {
+        m_errors.Guard(ErrorContext, [&] {
+            const auto point = args.GetCurrentPoint(m_panel);
+            if (point.Properties().IsLeftButtonPressed() && m_panel.PointerCaptures())
+            {
+                TouchKeys(point);
+            }
+        });
+    });
+    m_panel.PointerReleased([this](auto&&, PointerRoutedEventArgs const& args) {
+        m_panel.ReleasePointerCapture(args.Pointer());
+    });
+    // Also after a release.
+    m_panel.PointerCaptureLost([this](auto&&, PointerRoutedEventArgs const& args) {
+        m_errors.Guard(ErrorContext, [&] { m_live.Keys().Lift(args.Pointer().PointerId()); });
+    });
+}
+
+void StageView::TouchKeys(winrt::Microsoft::UI::Input::PointerPoint const& point)
+{
+    // As on many keyboards on a screen: louder further down, where a finger has more leverage.
+    constexpr float QuietestVelocity = 50;
+    constexpr float LoudestVelocity = 115;
+    const auto height = static_cast<float>(m_panel.ActualHeight());
+    const KeyLayout layout{ShownKeys(), static_cast<float>(m_panel.ActualWidth())};
+    const float top = NoteRenderer::KeysTop(layout, height);
+    const auto place = point.Position();
+    const float depth = (place.Y - top) / std::max(height - top, 1.0f);
+    const std::optional<int> key = layout.KeyAt(place.X, depth);
+    const float length = key && IsBlackKey(*key) ? KeyLayout::BlackKeyLength : 1;
+    const float share = std::clamp(depth / length, 0.0f, 1.0f);
+    m_live.Keys().Touch(
+        point.PointerId(), key,
+        static_cast<uint8_t>(QuietestVelocity + share * (LoudestVelocity - QuietestVelocity)));
+}
+
+KeyRange StageView::ShownKeys() const
+{
+    const OpenSong* song = m_playback.Active();
+    KeyRange keys = song ? song->keys : KeyRange{};
+    const auto include = [&keys](KeyRange others) {
+        keys = {std::min(keys.lowest, others.lowest), std::max(keys.highest, others.highest)};
+    };
+    if (m_settings.Current().stage.showsAllKeys)
+    {
+        include({});
+    }
+    if (m_live.UsesComputerKeys())
+    {
+        include(m_live.ComputerKeyRange());
+    }
+    return keys;
 }
 
 FrameworkElement StageView::Element() const
@@ -138,6 +209,11 @@ void StageView::Paint(bool isDark)
     Refresh();
 }
 
+void StageView::Close()
+{
+    m_life.reset();
+}
+
 winrt::Windows::UI::Color StageView::ColorOf(const Part& part) const
 {
     const slipway::ColorValue color =
@@ -155,12 +231,10 @@ void StageView::Resize()
 void StageView::DrawFrame()
 {
     m_isWaiting = false;
-    const StageSettings& settings = m_settings.Current().stage;
     // What is heard when the picture appears has left the computer earlier, if the sound takes longer.
-    const auto delay =
-        static_cast<int64_t>(settings.soundDelay / 1000 * static_cast<double>(CounterFrequency()));
-    const int64_t counter = NextPictureCounter() - delay;
+    const int64_t counter = NextPictureCounter() - m_playback.SoundDelay();
     const bool isMoving = m_playback.IsMoving(counter);
+    m_practicing.Advance();
     const int64_t time = m_playback.TimeAt(counter);
     if (m_colors)
     {
@@ -185,23 +259,34 @@ void StageView::DrawFrame()
 void StageView::DrawFallingNotes(int64_t time)
 {
     const StageSettings& settings = m_settings.Current().stage;
-    Scene scene{.time = time};
+    Scene scene{.keys = ShownKeys(), .time = time, .held = m_live.HeldKeys()};
+    if (m_live.UsesComputerKeys())
+    {
+        scene.keyTexts = &m_live.ComputerKeyTexts();
+    }
     if (const OpenSong* song = m_playback.Active())
     {
         scene.song = &song->score->Piece();
         scene.unseen = song->switches.Unseen();
         scene.colorsHands = settings.coloring == NoteColoring::ByHand;
-        scene.keys = song->keys;
-        if (settings.showsAllKeys)
-        {
-            scene.keys = {std::min(scene.keys.lowest, LowestPianoKey),
-                          std::max(scene.keys.highest, HighestPianoKey)};
-        }
         scene.fallSpeed = settings.fallSpeed;
         scene.glows = settings.glows && m_windows.AnimationsEnabled();
         scene.namesKeys = settings.namesKeys;
         scene.namesNotes = settings.namesNotes;
         scene.naming = settings.Naming();
+    }
+    if (m_practicing.IsOpen())
+    {
+        for (const Practicing::ShownFeedback& shown : m_practicing.Latest())
+        {
+            const double age = static_cast<double>(CurrentCounter() - shown.counter) /
+                               static_cast<double>(CounterFrequency()) / Practicing::FeedbackSeconds;
+            if (age < 1)
+            {
+                // Clear at first, and gone at the end.
+                scene.signs.push_back({shown.feedback, static_cast<float>(1 - age * age * age)});
+            }
+        }
     }
     m_renderer.Draw(scene, *m_colors);
 }

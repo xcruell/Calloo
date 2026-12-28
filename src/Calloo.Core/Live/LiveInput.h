@@ -3,6 +3,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -31,8 +32,8 @@ enum class LiveSource
     Screen,
 };
 
-// The shortest way from the keys to the sound, past the UI thread. That one gets the same messages to show and
-// record them. Nobody waits for anybody.
+// The shortest way from the keys to the sound, past the UI thread. That one gets the same messages to show
+// and record them. Nobody waits for anybody.
 class LiveInput
 {
 public:

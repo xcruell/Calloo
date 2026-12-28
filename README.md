@@ -16,6 +16,8 @@ A calloo is a long-tailed duck, named after its melodious call.
 - Editing: move, lengthen, add and delete notes, transpose, change the velocity, undo without a limit
 - Fits a song to a smaller keyboard, splits it into two hands, or makes it easier, with a preview you can hear
 - Saving a copy. The original stays as it is.
+- Playing along with a MIDI keyboard, the mouse or the computer keyboard, and recording it as a new track
+- Practicing: the music waits for the right keys, shows what was right, early, late or wrong, and remembers difficult spots
 - Full screen, tabs, recently used files, dragging files into the window
 - A real piano sound is built in, and you can use your own SoundFonts (`.sf2`)
 - Themes, color styles, own shortcuts and 22 languages. All translations were made by AI.
@@ -32,7 +34,7 @@ cd Calloo
 powershell -ExecutionPolicy Bypass -File run.ps1
 ```
 
-`test.ps1` runs the tests. [docs/architecture.md](docs/architecture.md) explains the code.
+`test.ps1` runs the tests, `package.ps1` makes a program folder and a zip file. [docs/architecture.md](docs/architecture.md) explains the code.
 
 ## License
 

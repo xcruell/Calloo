@@ -70,22 +70,16 @@ slipway::Result<RecordingBackup> RecordingBackup::Start(const std::filesystem::p
     }
 }
 
-void RecordingBackup::Write(std::span<const TrackEvent> events)
+void RecordingBackup::Append(std::span<const TrackEvent> events)
 {
     std::vector<uint8_t> bytes;
-    int64_t tick = m_tick;
-    for (const TrackEvent& event : events.subspan(m_written))
+    for (const TrackEvent& event : events)
     {
-        AppendEvent(bytes, event, tick);
-        tick = event.tick;
+        AppendEvent(bytes, event, m_tick);
+        m_tick = event.tick;
     }
-    if (!bytes.empty())
-    {
-        // Windows writes it even if Calloo crashes the next moment.
-        WriteBytes(m_file.get(), bytes);
-        m_written = events.size();
-        m_tick = tick;
-    }
+    // Windows keeps it even if Calloo crashes the next moment.
+    WriteBytes(m_file.get(), bytes);
 }
 
 const std::wstring& RecordingBackup::Path() const noexcept
@@ -97,8 +91,7 @@ std::vector<std::wstring> LeftRecordings(const std::filesystem::path& folder)
 {
     std::vector<std::wstring> paths;
     std::error_code failed;
-    for (const std::filesystem::directory_entry& entry :
-         std::filesystem::directory_iterator{folder, failed})
+    for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator{folder, failed})
     {
         if (entry.path().extension() == Extension)
         {

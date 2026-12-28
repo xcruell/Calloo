@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Slipway/Themes/IconProvider.h"
+#include "ViewModels/LivePlaying.h"
 #include "ViewModels/PlaybackViewModel.h"
 
 namespace calloo
@@ -14,15 +15,18 @@ public:
     // How the notes of a part are drawn.
     using ColorOf = std::function<winrt::Windows::UI::Color(const Part& part)>;
 
-    PlaybackPanels(PlaybackViewModel& playback, UserSettings& settings, slipway::IconProvider& icons,
-                   slipway::ErrorReporter& errors, ColorOf colorOf);
+    PlaybackPanels(PlaybackViewModel& playback, LivePlaying& live, UserSettings& settings,
+                   slipway::IconProvider& icons, slipway::ErrorReporter& errors, ColorOf colorOf);
 
     [[nodiscard]] winrt::Microsoft::UI::Xaml::UIElement CreateSpeed() const;
     [[nodiscard]] winrt::Microsoft::UI::Xaml::UIElement CreateLoop() const;
     [[nodiscard]] winrt::Microsoft::UI::Xaml::UIElement CreateMetronome() const;
     [[nodiscard]] winrt::Microsoft::UI::Xaml::UIElement CreateParts() const;
+    // What the user plays with.
+    [[nodiscard]] winrt::Microsoft::UI::Xaml::UIElement CreateLive() const;
 
 private:
+    void AddMidiKeyboards(winrt::Microsoft::UI::Xaml::Controls::StackPanel const& panel) const;
     // Changes a setting and tells the music about it.
     [[nodiscard]] std::function<void()> Changing(std::function<void(Settings&)> change) const;
     [[nodiscard]] winrt::Microsoft::UI::Xaml::UIElement CreatePart(size_t index) const;
@@ -32,6 +36,7 @@ private:
         PartSet PartSwitches::* set, bool isInverted) const;
 
     PlaybackViewModel& m_playback;
+    LivePlaying& m_live;
     UserSettings& m_settings;
     slipway::IconProvider& m_icons;
     slipway::ErrorReporter& m_errors;

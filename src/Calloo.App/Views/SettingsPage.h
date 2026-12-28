@@ -37,6 +37,7 @@ private:
     void AddStageCard();
     void AddNoteNamesCard();
     void AddSoundCard();
+    void AddPracticeCard();
     [[nodiscard]] std::function<void(bool)> Switching(bool StageSettings::* value);
     void ShowAbout();
 

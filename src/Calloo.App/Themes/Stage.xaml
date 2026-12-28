@@ -26,7 +26,10 @@
     <x:Double x:Key="LoopAreaOpacity">0.35</x:Double>
     <x:Double x:Key="EditPanelWidth">428</x:Double>
     <x:Double x:Key="EditListHeight">260</x:Double>
-    <Thickness x:Key="EditBarMargin">0,0,0,4</Thickness>
+    <Thickness x:Key="ToolRowMargin">0,0,0,4</Thickness>
+    <Thickness x:Key="AreaSwitchMargin">0,0,16,0</Thickness>
+    <Thickness x:Key="AreaContentMargin">10,0,12,0</Thickness>
+    <x:Double x:Key="AreaTextSpacing">6</x:Double>
     <Thickness x:Key="EditTextMargin">12,0,0,0</Thickness>
     <x:Double x:Key="PanelWidth">300</x:Double>
     <x:Double x:Key="PartsPanelHeight">420</x:Double>
@@ -35,6 +38,8 @@
     <x:Double x:Key="PartSpacing">8</x:Double>
     <x:Double x:Key="EmptySpacing">12</x:Double>
     <x:Double x:Key="EmptyIconSize">64</x:Double>
+    <x:Double x:Key="RecentListWidth">420</x:Double>
+    <x:Double x:Key="RecentNameWidth">360</x:Double>
 
     <Style x:Key="PlayButtonStyle" BasedOn="{StaticResource IconButtonStyle}" TargetType="Button">
         <Setter Property="Width" Value="{StaticResource PlayButtonSize}" />
@@ -70,6 +75,10 @@
         <Setter Property="AllowFocusOnInteraction" Value="False" />
     </Style>
 
+    <Style x:Key="AreaButtonStyle" BasedOn="{StaticResource TransportBrushStyle}" TargetType="ToggleButton">
+        <Setter Property="Width" Value="NaN" />
+    </Style>
+
     <Style x:Key="OptionMarkStyle" TargetType="Ellipse">
         <Setter Property="Fill" Value="{ThemeResource Accent}" />
         <Setter Property="Width" Value="{StaticResource OptionMarkSize}" />
@@ -99,6 +108,15 @@
         <Setter Property="FontSize" Value="{StaticResource BodyFontSize}" />
         <Setter Property="Width" Value="{StaticResource PartNameWidth}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <Style x:Key="RecentButtonStyle" BasedOn="{StaticResource ToolbarButtonStyle}" TargetType="Button">
+        <Setter Property="Width" Value="NaN" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+
+    <Style x:Key="RecentNameStyle" BasedOn="{StaticResource PartNameStyle}" TargetType="TextBlock">
+        <Setter Property="Width" Value="{StaticResource RecentNameWidth}" />
     </Style>
 
     <Style x:Key="PartDotStyle" TargetType="Ellipse">
