@@ -1,10 +1,10 @@
 #include "pch.h"
 #include "ViewModels/LivePlaying.h"
 
-#include "AudioOutput.h"
 #include "Language/Texts.h"
 #include "Platform/ComputerKeys.h"
 #include "Slipway/Composition/UiThread.h"
+#include "Slipway.Core/Platform/PerformanceCounter.h"
 
 namespace calloo
 {
@@ -20,7 +20,7 @@ LivePlaying::LivePlaying(UserSettings& settings, slipway::Notices& notices, slip
     : m_settings{settings}, m_notices{notices}, m_errors{errors},
       m_dispatcher{winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread()},
       m_keys{[this](const MidiMessage& message) {
-          m_live.Send(LiveSource::Screen, {message, CurrentCounter()});
+          m_live.Send(LiveSource::Screen, {message, slipway::CurrentCounter()});
       }},
       m_input{CreateWindowsMidiPort(),
               [this](const LiveMessage& message) { m_live.Send(LiveSource::Device, message); }},

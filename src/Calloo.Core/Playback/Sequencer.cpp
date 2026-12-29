@@ -4,6 +4,8 @@
 #include <array>
 #include <utility>
 
+#include "Slipway.Core/Domain/MultiplyDivide.h"
+
 namespace calloo
 {
 
@@ -359,7 +361,7 @@ int64_t Sequencer::FramesUntil(const Place& place, int64_t time, int64_t limit) 
 {
     const int64_t scale = int64_t{100} * m_frameRate;
     // Far away. Also keeps the numbers below small.
-    if (time - place.time > MultiplyDivide(limit, Step(), scale) + 1)
+    if (time - place.time > slipway::MultiplyDivide(limit, Step(), scale) + 1)
     {
         return limit;
     }

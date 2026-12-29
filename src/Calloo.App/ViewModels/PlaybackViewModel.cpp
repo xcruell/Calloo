@@ -5,6 +5,8 @@
 #include "Slipway.Core/Domain/FolderPath.h"
 #include "Slipway.Core/Platform/ProgramFolders.h"
 #include "Slipway/Composition/UiThread.h"
+#include "Slipway.Core/Audio/AudioOutput.h"
+#include "Slipway.Core/Platform/PerformanceCounter.h"
 
 namespace calloo
 {
@@ -73,7 +75,7 @@ PlaybackViewModel::PlaybackViewModel(UserSettings& settings, slipway::RecentFile
     Disconnect();
     m_player.emplace(
         live,
-        [this](const OutputChange& change) {
+        [this](const slipway::OutputChange& change) {
             slipway::PostToUiThread(m_dispatcher, [this, change] {
                 m_errors.Guard(ErrorContext, [&] { OutputChanged(change); });
             });
@@ -303,7 +305,7 @@ void PlaybackViewModel::ShowActive()
 
 void PlaybackViewModel::ShowState(const SongRef& song)
 {
-    m_wantedTime = TimeAt(CurrentCounter());
+    m_wantedTime = TimeAt(slipway::CurrentCounter());
     OpenSong& active = *m_songs.Active();
     active.Show(song);
     if (m_player)
@@ -337,7 +339,7 @@ void PlaybackViewModel::TogglePlaying()
     {
         return;
     }
-    m_wantedTime = TimeAt(CurrentCounter());
+    m_wantedTime = TimeAt(slipway::CurrentCounter());
     if (m_wantedTime >= Active()->score->EndTime())
     {
         m_wantedTime = 0;
@@ -349,12 +351,12 @@ void PlaybackViewModel::TogglePlaying()
 
 bool PlaybackViewModel::CanPlay()
 {
-    if (m_output != OutputState::NoDevice && m_output != OutputState::InUse)
+    if (m_output != slipway::OutputState::NoDevice && m_output != slipway::OutputState::InUse)
     {
         return true;
     }
-    m_notices.Show(m_output == OutputState::NoDevice ? CurrentTexts().noDevice()
-                                                     : CurrentTexts().deviceInUse());
+    m_notices.Show(m_output == slipway::OutputState::NoDevice ? CurrentTexts().noDevice()
+                                                              : CurrentTexts().deviceInUse());
     // Any order makes the output look for a device again.
     m_player->Pause();
     return false;
@@ -400,7 +402,7 @@ void PlaybackViewModel::Stop()
     {
         return;
     }
-    m_wantedTime = TimeAt(CurrentCounter());
+    m_wantedTime = TimeAt(slipway::CurrentCounter());
     m_songs.Active()->time = m_wantedTime;
     if (m_isPlaying)
     {
@@ -432,7 +434,7 @@ void PlaybackViewModel::JumpBySeconds(double seconds)
 {
     if (const OpenSong* song = Active())
     {
-        JumpTo(TimeAt(CurrentCounter()) + song->score->Piece().Tempo().FromSeconds(seconds));
+        JumpTo(TimeAt(slipway::CurrentCounter()) + song->score->Piece().Tempo().FromSeconds(seconds));
     }
 }
 
@@ -456,7 +458,7 @@ void PlaybackViewModel::ChangeSpeed(int difference)
 
 int64_t PlaybackViewModel::CurrentMeasure()
 {
-    const int64_t time = TimeAt(CurrentCounter());
+    const int64_t time = TimeAt(slipway::CurrentCounter());
     return Active()->MeasureAt(time);
 }
 
@@ -669,7 +671,7 @@ std::optional<PlaybackPosition> PlaybackViewModel::HeardAt(int64_t counter) cons
 int64_t PlaybackViewModel::SoundDelay() const noexcept
 {
     return static_cast<int64_t>(m_settings.Current().stage.soundDelay / 1000 *
-                                static_cast<double>(CounterFrequency()));
+                                static_cast<double>(slipway::CounterFrequency()));
 }
 
 bool PlaybackViewModel::IsMoving(int64_t counter) const noexcept
@@ -677,13 +679,14 @@ bool PlaybackViewModel::IsMoving(int64_t counter) const noexcept
     return m_player && (m_isPlaying || !m_player->IsUpToDate(counter));
 }
 
-void PlaybackViewModel::OutputChanged(const OutputChange& change)
+void PlaybackViewModel::OutputChanged(const slipway::OutputChange& change)
 {
     m_logger.Write(slipway::LogLevel::Info, L"Sound",
-                   change.state == OutputState::Ready ? change.description : L"No device can be used");
+                   change.state == slipway::OutputState::Ready ? change.description
+                                                               : L"No device can be used");
     const bool wasPlaying = m_isPlaying;
     m_output = change.state;
-    if (change.state == OutputState::Ready)
+    if (change.state == slipway::OutputState::Ready)
     {
         // The music rests after every change.
         if (change.isOtherDevice && wasPlaying)
@@ -693,8 +696,8 @@ void PlaybackViewModel::OutputChanged(const OutputChange& change)
     }
     else if (wasPlaying)
     {
-        m_notices.Show(change.state == OutputState::InUse ? CurrentTexts().deviceInUse()
-                                                          : CurrentTexts().noDevice());
+        m_notices.Show(change.state == slipway::OutputState::InUse ? CurrentTexts().deviceInUse()
+                                                                   : CurrentTexts().noDevice());
     }
     if (wasPlaying)
     {

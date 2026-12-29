@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "Slipway.Core/Domain/MultiplyDivide.h"
+
 namespace calloo
 {
 
@@ -34,12 +36,12 @@ PlaybackPosition PlaybackClock::At(int64_t frame) const noexcept
     PlaybackPosition position{found.score, found.time, found.isRunning, found.speedPercent};
     if (found.countIn > 0)
     {
-        position.countIn =
-            std::max<int64_t>(found.countIn - MultiplyDivide(passed, found.speed, found.frameRate), 0);
+        position.countIn = std::max<int64_t>(
+            found.countIn - slipway::MultiplyDivide(passed, found.speed, found.frameRate), 0);
     }
     else
     {
-        position.time += MultiplyDivide(passed, found.speed, found.frameRate, found.rest);
+        position.time += slipway::MultiplyDivide(passed, found.speed, found.frameRate, found.rest);
     }
     return position;
 }

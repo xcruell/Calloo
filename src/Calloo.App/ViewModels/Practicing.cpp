@@ -3,6 +3,7 @@
 
 #include "Language/Texts.h"
 #include "Slipway/Composition/UiThread.h"
+#include "Slipway.Core/Platform/PerformanceCounter.h"
 
 namespace calloo
 {
@@ -101,7 +102,7 @@ void Practicing::Begin()
     }
     const bool isOther = std::exchange(m_score, song->score) != song->score;
     const PartSet own = OwnParts(*song);
-    m_lastTime = m_playback.TimeAt(CurrentCounter());
+    m_lastTime = m_playback.TimeAt(slipway::CurrentCounter());
     m_session.emplace(m_score->Piece(), own, m_settings.Current().practice, m_lastTime);
     Prepare(own);
     if (isOther)
@@ -123,7 +124,7 @@ PracticeSession::Moment Practicing::MomentOf(const PlaybackPosition& position, i
 {
     return {.time = position.time - position.countIn,
             .speed = position.speedPercent,
-            .seconds = static_cast<double>(counter) / static_cast<double>(CounterFrequency())};
+            .seconds = static_cast<double>(counter) / static_cast<double>(slipway::CounterFrequency())};
 }
 
 void Practicing::Strike(const LiveMessage& message)
@@ -156,7 +157,7 @@ void Practicing::Advance()
     {
         return;
     }
-    const int64_t counter = CurrentCounter();
+    const int64_t counter = slipway::CurrentCounter();
     const std::optional<PlaybackPosition> heard = m_playback.HeardAt(counter);
     if (!heard || !heard->isRunning)
     {
@@ -197,7 +198,7 @@ void Practicing::SendPassed()
 void Practicing::Show(const std::vector<Feedback>& feedback, int64_t counter)
 {
     const auto oldest =
-        counter - static_cast<int64_t>(FeedbackSeconds * static_cast<double>(CounterFrequency()));
+        counter - static_cast<int64_t>(FeedbackSeconds * static_cast<double>(slipway::CounterFrequency()));
     std::erase_if(m_latest, [oldest](const ShownFeedback& shown) { return shown.counter < oldest; });
     for (const Feedback& each : feedback)
     {
@@ -246,8 +247,8 @@ void Practicing::Stopped()
     {
         return;
     }
-    const bool isOver =
-        m_lastTime >= m_score->EndTime() || m_playback.TimeAt(CurrentCounter()) >= m_score->EndTime();
+    const bool isOver = m_lastTime >= m_score->EndTime() ||
+                        m_playback.TimeAt(slipway::CurrentCounter()) >= m_score->EndTime();
     std::vector<MeasureResult> results = m_session->Finish(isOver ? m_score->EndTime() + 1 : m_lastTime);
     m_session->MoveTo(m_lastTime);
     // Whatever was struck ahead of its time has to be struck again.

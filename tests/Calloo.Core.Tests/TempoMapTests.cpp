@@ -55,16 +55,6 @@ public:
         Assert::AreEqual(1001.0, television.Seconds(television.TimeAt(30000 * 80)), 1e-9);
     }
 
-    TEST_METHOD(DividesWithoutLosingAnything)
-    {
-        Assert::AreEqual<int64_t>(3'000'000'000'000'000'000,
-                                  MultiplyDivide(3'000'000'000'000'000'000, 1000, 1000));
-        Assert::AreEqual<int64_t>(3, MultiplyDivide(10, 1, 3));
-        Assert::AreEqual<int64_t>(4, MultiplyDivide(10, 1, 3, 2));
-        // The sum needs more than 64 bits as well.
-        Assert::AreEqual<int64_t>(1ll << 62, MultiplyDivide(INT64_MAX, 4, 8, 4));
-    }
-
     TEST_METHOD(FindsNotesOfPart)
     {
         // One note lasts for the whole song.

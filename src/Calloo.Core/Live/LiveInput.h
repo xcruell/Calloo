@@ -11,7 +11,7 @@
 #include <wil/resource.h>
 
 #include "Midi/MidiMessage.h"
-#include "Playback/CommandQueue.h"
+#include "Slipway.Core/Threads/CommandQueue.h"
 
 namespace calloo
 {
@@ -56,8 +56,8 @@ private:
     static constexpr size_t SourceCount = 2;
 
     // Far more than fingers can do before the next picture, or even in a minute.
-    std::array<CommandQueue<LiveMessage, 256>, SourceCount> m_toPlay;
-    std::array<CommandQueue<LiveMessage, 8192>, SourceCount> m_toShow;
+    std::array<slipway::CommandQueue<LiveMessage, 256>, SourceCount> m_toPlay;
+    std::array<slipway::CommandQueue<LiveMessage, 8192>, SourceCount> m_toShow;
     std::atomic<bool> m_hasLostSome{};
     wil::shared_event m_wakesSound{CreateSignal()};
     wil::unique_event m_hasPlayed{wil::EventOptions::None};

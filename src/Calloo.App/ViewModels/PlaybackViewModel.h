@@ -8,6 +8,7 @@
 #include "Slipway/Composition/RecentFiles.h"
 #include "Slipway/Controls/Notices.h"
 #include "ViewModels/OpenSong.h"
+#include "Slipway.Core/Audio/AudioOutput.h"
 
 namespace calloo
 {
@@ -116,7 +117,7 @@ private:
     void Stop();
     // After the music has stopped.
     void HasStopped();
-    void OutputChanged(const OutputChange& change);
+    void OutputChanged(const slipway::OutputChange& change);
 
     UserSettings& m_settings;
     slipway::RecentFiles& m_recentFiles;
@@ -136,7 +137,7 @@ private:
     PartSet m_ownParts;
     // Shown until the audio thread has caught up.
     int64_t m_wantedTime{};
-    OutputState m_output{OutputState::Starting};
+    slipway::OutputState m_output{slipway::OutputState::Starting};
     // For what the user should know about it. It plays in the audio thread.
     // Counts the choices, because a large file may be ready later than a small one.
     int m_soundChoice{};

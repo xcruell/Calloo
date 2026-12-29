@@ -13,8 +13,6 @@ struct RollView
 {
     static constexpr double LeastPixelsPerQuarter = 6;
     static constexpr double MostPixelsPerQuarter = 480;
-    static constexpr double LeastKeyHeight = 6;
-    static constexpr double MostKeyHeight = 32;
 
     double firstTick{};
     double pixelsPerQuarter{90};

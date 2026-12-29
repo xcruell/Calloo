@@ -6,6 +6,8 @@
 #include <dwmapi.h>
 #include <microsoft.ui.xaml.media.dxinterop.h>
 
+#include "Slipway.Core/Platform/PerformanceCounter.h"
+
 namespace calloo
 {
 
@@ -23,7 +25,8 @@ int64_t NextPictureCounter()
     timing.cbSize = sizeof(timing);
     winrt::check_hresult(DwmGetCompositionTimingInfo(nullptr, &timing));
     const auto period = static_cast<int64_t>(timing.qpcRefreshPeriod);
-    const int64_t passed = std::max<int64_t>(CurrentCounter() - static_cast<int64_t>(timing.qpcVBlank), 0);
+    const int64_t passed =
+        std::max<int64_t>(slipway::CurrentCounter() - static_cast<int64_t>(timing.qpcVBlank), 0);
     // At the next refresh, Windows puts the window together. The one after that shows it.
     return static_cast<int64_t>(timing.qpcVBlank) + (passed / period + 2) * period;
 }
@@ -279,8 +282,8 @@ void StageView::DrawFallingNotes(int64_t time)
     {
         for (const Practicing::ShownFeedback& shown : m_practicing.Latest())
         {
-            const double age = static_cast<double>(CurrentCounter() - shown.counter) /
-                               static_cast<double>(CounterFrequency()) / Practicing::FeedbackSeconds;
+            const double age = static_cast<double>(slipway::CurrentCounter() - shown.counter) /
+                               static_cast<double>(slipway::CounterFrequency()) / Practicing::FeedbackSeconds;
             if (age < 1)
             {
                 // Clear at first, and gone at the end.

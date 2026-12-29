@@ -4,8 +4,8 @@
 #include <atomic>
 #include <cstdint>
 
-#include "Playback/LatestValue.h"
 #include "Playback/Score.h"
+#include "Slipway.Core/Threads/LatestValue.h"
 
 namespace calloo
 {
@@ -64,7 +64,7 @@ private:
         ClockEntry entry;
     };
 
-    std::array<LatestValue<NumberedEntry>, EntryCount> m_entries;
+    std::array<slipway::LatestValue<NumberedEntry>, EntryCount> m_entries;
     std::atomic<uint64_t> m_count{};
 };
 

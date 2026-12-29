@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "Slipway.Core/Domain/MultiplyDivide.h"
+
 namespace calloo
 {
 
@@ -54,7 +56,7 @@ std::vector<float> DensityOf(const Song& song, size_t parts)
     for (const Note& note : song.Notes())
     {
         const int64_t part =
-            MultiplyDivide(song.Tempo().TimeAt(note.startTick), static_cast<int64_t>(parts), end);
+            slipway::MultiplyDivide(song.Tempo().TimeAt(note.startTick), static_cast<int64_t>(parts), end);
         density[std::min(static_cast<size_t>(part), parts - 1)] += 1;
     }
     const float most = std::ranges::max(density);

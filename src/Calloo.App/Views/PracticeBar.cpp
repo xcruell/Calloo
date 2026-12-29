@@ -3,6 +3,7 @@
 
 #include "Language/Texts.h"
 #include "Slipway.Core/Language/Language.h"
+#include "Slipway/Controls/PanelFlyout.h"
 #include "Slipway/Controls/SettingsCard.h"
 #include "Slipway/Controls/StyledElements.h"
 #include "Slipway/Controls/ValueSlider.h"
@@ -81,22 +82,14 @@ void PracticeBar::Update() const
 
 void PracticeBar::AddTool(const wchar_t* name, slipway::IconName icon, CreatePanel create)
 {
-    Button button;
-    button.Style(slipway::ThemeResource<winrt::Microsoft::UI::Xaml::Style>(L"TransportOptionStyle"));
-    button.Content(slipway::CreateIcon(m_icons.Get(icon), L"ToolbarIconSize"));
-    Name(button, name);
-    Flyout flyout;
-    flyout.FlyoutPresenterStyle(
-        slipway::ThemeResource<winrt::Microsoft::UI::Xaml::Style>(L"PanelFlyoutStyle"));
-    flyout.Placement(Primitives::FlyoutPlacementMode::Top);
-    flyout.Opening([this, create](winrt::Windows::Foundation::IInspectable const& sender, auto&&) {
-        m_errors.Guard(ErrorContext, [&] {
-            m_openPanel = sender.as<Flyout>();
+    const Flyout flyout = slipway::CreatePanelFlyout(
+        [this, create](Flyout const& panel) {
+            m_openPanel = panel;
             m_openPanel.Content((this->*create)());
-        });
-    });
-    button.Flyout(flyout);
-    m_bar.Children().Append(button);
+        },
+        ErrorContext, m_errors);
+    m_bar.Children().Append(
+        slipway::CreatePanelButton(name, m_icons.Get(icon), L"TransportOptionStyle", flyout));
 }
 
 UIElement PracticeBar::CreateOptionsPanel()

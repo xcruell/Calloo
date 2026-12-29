@@ -2,6 +2,7 @@
 #include "Views/TransportBar.h"
 
 #include "Language/Texts.h"
+#include "Slipway/Controls/PanelFlyout.h"
 #include "Slipway/Controls/StyledElements.h"
 #include "Slipway/Themes/ThemeResource.h"
 #include "Themes/Icons.h"
@@ -25,19 +26,11 @@ std::wstring ClockText(long long seconds)
                      : std::format(L"{}:{:02}", minutes, seconds % 60);
 }
 
-// Its content is new each time, so that it always shows what is true.
 Flyout CreateFlyout(const PlaybackPanels& panels, UIElement (PlaybackPanels::*create)() const,
                     slipway::ErrorReporter& errors)
 {
-    Flyout flyout;
-    flyout.FlyoutPresenterStyle(
-        slipway::ThemeResource<winrt::Microsoft::UI::Xaml::Style>(L"PanelFlyoutStyle"));
-    flyout.Placement(Primitives::FlyoutPlacementMode::Top);
-    flyout.Opening(
-        [&panels, create, &errors](winrt::Windows::Foundation::IInspectable const& sender, auto&&) {
-            errors.Guard(ErrorContext, [&] { sender.as<Flyout>().Content((panels.*create)()); });
-        });
-    return flyout;
+    return slipway::CreatePanelFlyout(
+        [&panels, create](Flyout const& panel) { panel.Content((panels.*create)()); }, ErrorContext, errors);
 }
 
 } // namespace

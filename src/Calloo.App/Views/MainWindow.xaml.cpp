@@ -7,10 +7,12 @@
 #include "Language/Texts.h"
 #include "Platform/ComputerKeys.h"
 #include "Slipway.Core/Language/Language.h"
+#include "Slipway/Commands/PressedKeys.h"
 #include "Slipway/Controls/StyledElements.h"
 #include "Slipway/Controls/UnsavedChanges.h"
 #include "Slipway/Controls/StartPage.h"
 #include "Slipway/Settings/Welcome.h"
+#include "Slipway/Settings/WhatsNew.h"
 #include "Slipway/Themes/ThemeResource.h"
 #include "Themes/Icons.h"
 #include "Views/NewSongDialog.h"
@@ -35,6 +37,9 @@ void MainWindow::InitializeComponent()
     AddCommands();
     ConnectComputerKeys();
     AcceptFiles();
+    slipway::TellAboutUpdate(WindowSurface(), calloo::Identity.name, calloo::Version,
+                             {m_services.settings, m_services.dialogs, m_services.notices,
+                              m_services.scrolling, m_services.errors});
     slipway::WelcomeAtFirstStart(
         WindowSurface(), calloo::Identity.name, Icon::Calloo,
         {m_services.settings, m_services.themes, m_services.icons, m_services.dialogs, m_services.errors},
@@ -64,6 +69,7 @@ void MainWindow::ConnectWindow()
     m_services.themes.Connect(WindowSurface(), {DesktopLayer(), ImageLayer(), PaneSurface()}, m_glass);
     m_services.background->Connect(ImageLayer(), {.row = 1, .rows = 3});
     m_services.notices.Connect(WindowSurface());
+    m_services.chooser.Connect(WindowSurface());
     TitleBarView().Logo(m_services.icons.Get(Icon::Calloo));
     m_frame->AskBeforeClosing([weakSelf = get_weak()] {
         const auto self = weakSelf.get();
@@ -469,65 +475,25 @@ void MainWindow::Paint()
     m_stage->Paint(WindowSurface().ActualTheme() == ElementTheme::Dark);
 }
 
-fire_and_forget MainWindow::OpenFiles()
+void MainWindow::OpenFiles()
 {
-    const auto self = get_strong();
-    try
-    {
-        const Microsoft::Windows::Storage::Pickers::FileOpenPicker picker{AppWindow().Id()};
-        picker.FileTypeFilter().Append(L".mid");
-        picker.FileTypeFilter().Append(L".midi");
-        const auto results = co_await picker.PickMultipleFilesAsync();
-        std::vector<std::wstring> paths;
-        for (const auto& result : results)
-        {
-            paths.emplace_back(result.Path());
-        }
-        m_services.playback.Open(paths);
-    }
-    catch (...)
-    {
-        m_services.errors.ReportCurrentException(L"Choice of a file");
-    }
+    m_services.chooser.ChooseFiles(
+        {L".mid", L".midi"}, [&playback = m_services.playback](const auto& paths) { playback.Open(paths); });
 }
 
-fire_and_forget MainWindow::ChooseSoundFont()
+void MainWindow::ChooseSoundFont()
 {
-    const auto self = get_strong();
-    try
-    {
-        const Microsoft::Windows::Storage::Pickers::FileOpenPicker picker{AppWindow().Id()};
-        picker.FileTypeFilter().Append(L".sf2");
-        if (const auto result = co_await picker.PickSingleFileAsync())
-        {
-            m_services.playback.ChooseSound(std::wstring{result.Path()});
-        }
-    }
-    catch (...)
-    {
-        m_services.errors.ReportCurrentException(L"Choice of a file");
-    }
+    m_services.chooser.ChooseFile(
+        {L".sf2"}, [&playback = m_services.playback](const auto& path) { playback.ChooseSound(path); });
 }
 
-fire_and_forget MainWindow::ChoosePath(std::wstring original, std::function<void(std::wstring path)> chosen)
+void MainWindow::ChoosePath(const std::wstring& original, std::function<void(std::wstring path)> chosen)
 {
-    const auto self = get_strong();
-    try
-    {
-        const std::filesystem::path suggested{original};
-        const Microsoft::Windows::Storage::Pickers::FileSavePicker picker{AppWindow().Id()};
-        picker.FileTypeChoices().Insert(L"MIDI", single_threaded_vector<hstring>({L".mid"}));
-        picker.SuggestedFileName(suggested.stem().wstring() + L".mid");
-        picker.SuggestedFolder(suggested.parent_path().wstring());
-        if (const auto result = co_await picker.PickSaveFileAsync())
-        {
-            chosen(std::wstring{result.Path()});
-        }
-    }
-    catch (...)
-    {
-        m_services.errors.ReportCurrentException(L"Choice of a file");
-    }
+    const std::filesystem::path suggested{original};
+    m_services.chooser.ChooseSavePath({.endings = {L".mid"},
+                                       .name = suggested.stem().wstring() + L".mid",
+                                       .folder = suggested.parent_path()},
+                                      std::move(chosen));
 }
 
 bool MainWindow::IsFullScreen() const
@@ -572,19 +538,15 @@ void MainWindow::LimitPlainKeys()
 void MainWindow::ConnectComputerKeys()
 {
     using Input::KeyRoutedEventArgs;
-    const auto isHeld = [](Windows::System::VirtualKey key) {
-        return (Microsoft::UI::Input::InputKeyboardSource::GetKeyStateForCurrentThread(key) &
-                Windows::UI::Core::CoreVirtualKeyStates::Down) !=
-               Windows::UI::Core::CoreVirtualKeyStates::None;
-    };
     WindowSurface().PreviewKeyDown(m_services.errors.Handler(
-        get_weak(), L"Computer keys", [isHeld](MainWindow& self, auto&&, KeyRoutedEventArgs const& args) {
+        get_weak(), L"Computer keys", [](MainWindow& self, auto&&, KeyRoutedEventArgs const& args) {
             using Windows::System::VirtualKey;
             calloo::LivePlaying& live = self.m_services.live;
             const uint32_t scanCode = args.KeyStatus().ScanCode;
             // With one of these it is a shortcut.
-            const bool isShortcut =
-                isHeld(VirtualKey::Control) || isHeld(VirtualKey::Menu) || isHeld(VirtualKey::LeftWindows);
+            const bool isShortcut = slipway::IsKeyDown(VirtualKey::Control) ||
+                                    slipway::IsKeyDown(VirtualKey::Menu) ||
+                                    slipway::IsKeyDown(VirtualKey::LeftWindows);
             if (live.UsesComputerKeys() && self.m_hasPlainKeys && !isShortcut &&
                 calloo::OnScreenKeyboard::IsPianoKey(scanCode))
             {

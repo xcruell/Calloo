@@ -79,9 +79,9 @@ private:
     // Asks about the first song that is not saved, and closes the window after the last one.
     [[nodiscard]] bool MayClose();
     void AskToSave(size_t tab, std::function<void()> then);
-    winrt::fire_and_forget OpenFiles();
-    winrt::fire_and_forget ChooseSoundFont();
-    winrt::fire_and_forget ChoosePath(std::wstring original, std::function<void(std::wstring path)> chosen);
+    void OpenFiles();
+    void ChooseSoundFont();
+    void ChoosePath(const std::wstring& original, std::function<void(std::wstring path)> chosen);
     [[nodiscard]] bool IsFullScreen() const;
     void ShowFullScreen(bool isFull);
     // Keys such as the space bar belong to whatever has the focus in a dialog or on a page.

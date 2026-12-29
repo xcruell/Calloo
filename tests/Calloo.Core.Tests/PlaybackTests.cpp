@@ -7,7 +7,6 @@
 #include <thread>
 
 #include "MidiFile.h"
-#include "Playback/CommandQueue.h"
 #include "Playback/Sequencer.h"
 
 using Microsoft::VisualStudio::CppUnitTestFramework::Assert;
@@ -522,31 +521,6 @@ public:
             const int64_t time = clock.At(INT32_MAX).time;
             Assert::IsTrue(time == 0 || time == int64_t{INT32_MAX} * 3);
         }
-    }
-
-    TEST_METHOD(HandsOverCommandsInOrder)
-    {
-        CommandQueue<int, 8> queue;
-        std::jthread sender{[&queue] {
-            for (int value = 0; value < 30'000;)
-            {
-                value += queue.Push(value) ? 1 : 0;
-            }
-        }};
-        for (int expected = 0; expected < 30'000;)
-        {
-            if (const std::optional<int> value = queue.Pop())
-            {
-                Assert::AreEqual(expected, *value);
-                ++expected;
-            }
-        }
-        Assert::IsFalse(queue.Pop().has_value());
-        for (int value = 0; value < 8; ++value)
-        {
-            Assert::IsTrue(queue.Push(value));
-        }
-        Assert::IsFalse(queue.Push(8));
     }
 };
 

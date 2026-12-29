@@ -2,10 +2,14 @@
 
 #include <wil/result.h>
 
+#include "Slipway.Core/Audio/AudioOutput.h"
+#include "Slipway.Core/Audio/Limiter.h"
+
 namespace calloo
 {
 
-Player::Player(LiveInput& live, AudioOutput::OnChange onChange, AudioOutput::OnError onError)
+Player::Player(LiveInput& live, slipway::AudioOutput::OnChange onChange,
+               slipway::AudioOutput::OnError onError)
     : m_live{live}, m_output{*this, live.WakesSound(), std::move(onChange), std::move(onError)}
 {
 }
@@ -82,7 +86,7 @@ void Player::Pass(int64_t halt)
 
 PlaybackPosition Player::At(int64_t counter) const noexcept
 {
-    return m_clock.At(m_output.AudibleFrame(counter) - Limiter::Delay);
+    return m_clock.At(m_output.AudibleFrame(counter) - slipway::Limiter::Delay);
 }
 
 bool Player::IsUpToDate(int64_t counter) const noexcept
@@ -97,7 +101,8 @@ bool Player::HasFollowedAll(int64_t counter) const noexcept
 
 bool Player::IsHeard(const Followed& followed, int64_t sent, int64_t counter) const noexcept
 {
-    return followed.commands == sent && m_output.AudibleFrame(counter) - Limiter::Delay >= followed.frame;
+    return followed.commands == sent &&
+           m_output.AudibleFrame(counter) - slipway::Limiter::Delay >= followed.frame;
 }
 
 bool Player::Moves(const Command& command) noexcept

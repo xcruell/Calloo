@@ -11,7 +11,6 @@
 #include <CppUnitTest.h>
 #include <wil/resource.h>
 
-#include "Limiter.h"
 #include "SoundFontFile.h"
 #include "Synthesizer.h"
 
@@ -269,50 +268,6 @@ public:
         }
         Assert::IsTrue(largestStep < 0.05f, std::to_wstring(largestStep).c_str());
         Assert::AreEqual(0.0f, samples.back(), L"The note ends with its instrument");
-    }
-
-    TEST_METHOD(LimitsLoudChordsWithoutJumps)
-    {
-        Limiter limiter;
-        std::vector<float> samples(size_t{FrameRate} * 2);
-        // Quiet, then suddenly four times too loud, then quiet again.
-        for (size_t frame = 0; frame < samples.size() / 2; ++frame)
-        {
-            const float volume = frame > 10000 && frame < 20000 ? 4.0f : 0.25f;
-            const auto angle = static_cast<float>(frame) * 2 * std::numbers::pi_v<float> * 220 / FrameRate;
-            samples[frame * 2] = volume * std::sin(angle);
-            samples[frame * 2 + 1] = -samples[frame * 2];
-        }
-        const std::vector<float> before = samples;
-        // In blocks as the device asks for them.
-        for (size_t start = 0; start < samples.size(); start += 882)
-        {
-            limiter.Process(std::span{samples}.subspan(start, std::min<size_t>(882, samples.size() - start)));
-        }
-        Assert::IsTrue(
-            std::ranges::all_of(samples, [](float sample) { return std::abs(sample) <= 0.9801f; }));
-        // What is not too loud only comes later.
-        for (size_t index = 0; index < 10000; ++index)
-        {
-            Assert::AreEqual(before[index], samples[index + Limiter::Delay * 2], 1e-6f);
-        }
-        // Within the second, the full volume is back.
-        Assert::AreEqual(before[90000], samples[90000 + Limiter::Delay * 2], 0.01f);
-    }
-
-    TEST_METHOD(NeverExceedsCeiling)
-    {
-        Limiter limiter;
-        std::mt19937 random{7};
-        std::uniform_real_distribution<float> loud{-9, 9};
-        std::vector<float> samples(200'000);
-        for (float& sample : samples)
-        {
-            sample = random() % 50 == 0 ? loud(random) : 0.1f;
-        }
-        limiter.Process(samples);
-        Assert::IsTrue(
-            std::ranges::all_of(samples, [](float sample) { return std::abs(sample) <= 0.9801f; }));
     }
 };
 

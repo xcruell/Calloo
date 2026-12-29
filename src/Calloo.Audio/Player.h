@@ -6,26 +6,27 @@
 #include <variant>
 #include <vector>
 
-#include "AudioOutput.h"
-#include "HandedOver.h"
-#include "Limiter.h"
 #include "Live/LiveInput.h"
-#include "Playback/CommandQueue.h"
 #include "Playback/PlaybackClock.h"
 #include "Playback/Sequencer.h"
 #include "Synthesizer.h"
+#include "Slipway.Core/Audio/AudioOutput.h"
+#include "Slipway.Core/Audio/Limiter.h"
+#include "Slipway.Core/Threads/CommandQueue.h"
+#include "Slipway.Core/Threads/HandedOver.h"
+#include "Slipway.Core/Threads/LatestValue.h"
 
 namespace calloo
 {
 
 // Plays one song at a time. The functions belong to one thread, the user interface. The audio thread gets its
 // orders through a queue, so that neither waits for the other.
-class Player : private AudioRenderer
+class Player : private slipway::AudioRenderer
 {
 public:
     // Also plays what comes from live, which outlives the player. Silent until it gets a sound. The functions
     // as in AudioOutput.
-    Player(LiveInput& live, AudioOutput::OnChange onChange, AudioOutput::OnError onError);
+    Player(LiveInput& live, slipway::AudioOutput::OnChange onChange, slipway::AudioOutput::OnError onError);
 
     // Also while something plays.
     void SetSound(SoundFontRef font);
@@ -151,21 +152,21 @@ private:
     std::bitset<128> m_liveKeys;
     bool m_isLivePedalDown{};
     Synthesizer m_sound;
-    Limiter m_limiter;
+    slipway::Limiter m_limiter;
     PlaybackClock m_clock;
     Sequencer m_sequencer{m_sound, m_clock};
-    CommandQueue<Command, 256> m_commands;
-    HandedOver<const Score> m_scores;
-    HandedOver<SoundFont> m_fonts;
-    HandedOver<SoundFont> m_drumFonts;
-    HandedOver<const std::vector<int64_t>> m_halts;
+    slipway::CommandQueue<Command, 256> m_commands;
+    slipway::HandedOver<const Score> m_scores;
+    slipway::HandedOver<SoundFont> m_fonts;
+    slipway::HandedOver<SoundFont> m_drumFonts;
+    slipway::HandedOver<const std::vector<int64_t>> m_halts;
     int64_t m_sentCommands{};
     int64_t m_sentMoves{};
     Progress m_progress{};
-    LatestValue<Progress> m_sharedProgress;
+    slipway::LatestValue<Progress> m_sharedProgress;
     int64_t m_frame{};
     // Uses everything above.
-    AudioOutput m_output;
+    slipway::AudioOutput m_output;
 };
 
 } // namespace calloo

@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "AudioOutput.h"
+#include "Slipway.Core/Platform/PerformanceCounter.h"
 
 namespace calloo
 {
@@ -142,7 +142,7 @@ void MidiInput::ReleaseAll() noexcept
 
 void MidiInput::Pass(const MidiMessage& message) noexcept
 {
-    m_send({message, CurrentCounter()});
+    m_send({message, slipway::CurrentCounter()});
 }
 
 } // namespace calloo

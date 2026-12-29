@@ -30,11 +30,13 @@ A calloo is a long-tailed duck, named after its melodious call.
 Get the newest version from the [releases](https://github.com/xcruell/Calloo/releases/latest). There are two downloads with the same program inside:
 
 - **`Calloo-<version>-x64.zip`** is the one I recommend. Unpack all of it and start `Calloo.exe`.
-- **`Calloo-<version>-x64.exe`** is a single file. It unpacks itself at the first start, which a few virus scanners wrongly find suspicious.
+- **`Calloo-<version>-x64.exe`** is a single file. At the first start it unpacks itself to `%LOCALAPPDATA%\Programs\Calloo`, which a few virus scanners wrongly find suspicious. A newer one replaces the version there.
 
-There is nothing to install, and no administrator rights are needed. Calloo runs on 64-bit Windows 10 22H2 and Windows 11.
+No administrator rights are needed. Calloo runs on 64-bit Windows 10 22H2 and Windows 11.
 
 Calloo is not signed, so Windows may show a blue warning at the first start. **More info**, then **Run anyway** gets you past it.
+
+To get rid of Calloo, delete its folder. Your settings are in `%APPDATA%\Calloo`, everything else it has stored in `%LOCALAPPDATA%\Calloo`.
 
 ## What it can do
 

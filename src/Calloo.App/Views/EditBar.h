@@ -70,6 +70,8 @@ private:
     std::vector<std::pair<ToggleButton, Hand>> m_brushes;
     winrt::Microsoft::UI::Xaml::Controls::TextBlock m_selection{nullptr};
     winrt::Microsoft::UI::Xaml::Controls::Flyout m_openPanel{nullptr};
+    // The window may close while a panel is open.
+    std::vector<winrt::Microsoft::UI::Xaml::Controls::Primitives::FlyoutBase::Closed_revoker> m_panelsClosed;
     // The lowest and the highest key that were struck since the panel waits for them.
     std::optional<KeyRange> m_struckKeys;
     bool m_isDetecting{};

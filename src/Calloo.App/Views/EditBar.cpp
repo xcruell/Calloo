@@ -4,6 +4,7 @@
 #include "Editing/RangeFitter.h"
 #include "Editing/Simplifier.h"
 #include "Language/Texts.h"
+#include "Slipway/Controls/PanelFlyout.h"
 #include "Slipway/Controls/SettingsCard.h"
 #include "Slipway/Controls/StyledElements.h"
 #include "Slipway/Controls/SwitchButton.h"
@@ -135,30 +136,22 @@ void EditBar::Played(uint8_t key)
 
 void EditBar::AddTool(const wchar_t* name, slipway::IconName icon, CreatePanel create)
 {
-    Button button;
-    UseStyle(button, L"TransportOptionStyle");
-    button.Content(slipway::CreateIcon(m_icons.Get(icon), L"ToolbarIconSize"));
-    Name(button, name);
-    Flyout flyout;
-    flyout.FlyoutPresenterStyle(
-        slipway::ThemeResource<winrt::Microsoft::UI::Xaml::Style>(L"PanelFlyoutStyle"));
-    flyout.Placement(Primitives::FlyoutPlacementMode::Top);
-    flyout.Opening([this, create](winrt::Windows::Foundation::IInspectable const& sender, auto&&) {
-        m_errors.Guard(ErrorContext, [&] {
-            m_openPanel = sender.as<Flyout>();
+    const Flyout flyout = slipway::CreatePanelFlyout(
+        [this, create](Flyout const& panel) {
+            m_openPanel = panel;
             m_openPanel.Content((this->*create)());
-        });
-    });
+        },
+        ErrorContext, m_errors);
     // Whatever was only tried is gone with the panel.
-    flyout.Closed([this](auto&&, auto&&) {
+    m_panelsClosed.push_back(flyout.Closed(winrt::auto_revoke, [this](auto&&, auto&&) {
         m_errors.Guard(ErrorContext, [&] {
             m_openPanel = nullptr;
             m_isDetecting = false;
             m_editing.EndTrying();
         });
-    });
-    button.Flyout(flyout);
-    m_bar.Children().Append(button);
+    }));
+    m_bar.Children().Append(
+        slipway::CreatePanelButton(name, m_icons.Get(icon), L"TransportOptionStyle", flyout));
 }
 
 void EditBar::AddBrush(const wchar_t* name, slipway::IconName icon, Hand hand)

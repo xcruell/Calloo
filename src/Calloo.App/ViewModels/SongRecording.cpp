@@ -4,6 +4,7 @@
 #include "Language/Texts.h"
 #include "Slipway.Core/Domain/FolderPath.h"
 #include "Slipway/Composition/UiThread.h"
+#include "Slipway.Core/Platform/PerformanceCounter.h"
 
 namespace calloo
 {
@@ -76,7 +77,7 @@ void SongRecording::Start()
         return;
     }
     const SongRef song = m_playback.ActiveRef()->editor.Current();
-    m_startTime = m_playback.TimeAt(CurrentCounter());
+    m_startTime = m_playback.TimeAt(slipway::CurrentCounter());
     m_recorder.emplace(song->Tempo().TickAt(m_startTime), FreeChannel(song->Content()),
                        CurrentTexts().recording());
     m_backupPath = std::make_shared<std::wstring>();
@@ -139,7 +140,7 @@ void SongRecording::Complete()
     OpenSong& song = *m_playback.ActiveRef();
     const TempoMap& tempo = song.score->Piece().Tempo();
     const bool hasNotes = m_recorder->HasNotes();
-    Track track = m_recorder->Finish(tempo.TickAt(m_playback.TimeAt(CurrentCounter())));
+    Track track = m_recorder->Finish(tempo.TickAt(m_playback.TimeAt(slipway::CurrentCounter())));
     m_recorder.reset();
     Keep(track.events);
     m_diskThread.Post([this] { m_backup.reset(); });

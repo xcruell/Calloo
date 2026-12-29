@@ -1,7 +1,8 @@
 # Architecture
 
 App → Audio → Core. Core knows neither sound devices nor XAML, Audio knows no XAML. Windows, themes, dialogs, menus,
-settings and languages come from Slipway, see its `docs/parts.md`.
+settings and languages come from Slipway, see its `docs/parts.md`. So do `AudioOutput`, `Limiter`, `CommandQueue`,
+`LatestValue` and `HandedOver`, because Mirrie needs them as well.
 
 ## Calloo.Core
 
@@ -20,7 +21,6 @@ settings and languages come from Slipway, see its `docs/parts.md`.
 | `Playback/Metronome` | The sound of the beats |
 | `Playback/PartSwitches` | Which parts are silent, hidden or alone, and what follows from it |
 | `Playback/PlaybackClock` | The only source for the position in the music |
-| `Playback/CommandQueue`, `LatestValue` | Passing something between two threads without waiting |
 | `Editing/SongEditor` | The states of a song that is being changed: undo, redo, and whether it is saved |
 | `Editing/NoteChange` | Removing and adding notes in the events of a song. Joins notes that meet. |
 | `Editing/NoteActions` | What one can do with selected notes, and the lines of the grid |
@@ -47,9 +47,6 @@ settings and languages come from Slipway, see its `docs/parts.md`.
 | `Synthesizer` | Turning messages into sound, taking the drums from a second SoundFont if necessary, and fading out when the SoundFont changes |
 | `MidiInput` | The MIDI keyboard that is used: choosing it, losing it, and what its messages mean. `MidiPort` is Windows, or a test. |
 | `DeviceChanges` | Notices when something is plugged in or out |
-| `HandedOver` | Giving an object to the audio thread, and freeing it in the UI thread afterwards |
-| `Limiter` | Loud chords stay below the maximum without distortion |
-| `AudioOutput` | The device: opening it, losing it, changing to another one, and which frame is audible |
 | `Player` | Connects them. The only class of this project that the app uses for playing. |
 
 ## Calloo.App
